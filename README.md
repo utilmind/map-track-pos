@@ -1,11 +1,12 @@
 # map-track-pos
 
 [![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
+[![Gzip 3.06 KiB](https://img.shields.io/badge/gzip-3.06%20KiB-00765f)](#local-tests)
 [![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
 
 Share a Leaflet or Mapbox GL JS view through the URL hash and restore the last view from `localStorage`.
 
-[Live demo](https://map-track-pos.utilmind.com/) · [Quick start](#quick-start) · [API reference](#api-reference) · [Changelog](./CHANGELOG.md)
+[Live demo](https://map-track-pos.utilmind.com/) · [Installation](#installation) · [Quick start](#quick-start) · [API reference](#api-reference) · [Changelog](./CHANGELOG.md)
 
 Pan or zoom the map, then copy the URL. A visitor opening the link can see the same area, including any search filters saved alongside the map by [FormSaver](#sharing-the-hash-with-formsaver).
 
@@ -31,11 +32,37 @@ All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3
 
 Use a browser with ES2020 support and one of the map libraries listed above. The core has no other runtime dependencies. React is optional. The demo was tested in desktop Chrome at desktop and mobile viewport widths. The Leaflet 2 module example requires native ES modules. The Mapbox tab also requires WebGL.
 
+## Installation
+
+For a checkout of this repository, you can use the [classic script](./map-track-pos.js) directly or [install a local archive](#local-tests). The registry and CDN examples below require version 1.1.0 to be published.
+
+### npm or pnpm
+
+Choose one command in your application directory.
+
+```sh
+npm install map-track-pos
+```
+
+```sh
+pnpm add map-track-pos
+```
+
+Use the map library already in your app. Leaflet and React are optional peer dependencies. A Mapbox GL JS project can use the core without installing either one.
+
+### CDN
+
+Load your map library first, then add the versioned classic script from jsDelivr.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.1.0/map-track-pos.js"></script>
+```
+
 ## Quick start
 
 ### ES modules
 
-Use the package import in a bundled application. To try an unpublished checkout, run `npm ci` and `npm pack` in the repository, then run `npm install /path/to/map-track-pos-1.1.0.tgz` in your app. In a browser without a bundler, import from `./map-track-pos.src.js` in a module script instead.
+Use the package import in a bundled application. In a browser without a bundler, import from `./map-track-pos.src.js` in a module script instead.
 
 ```js
 import { bindViewport } from 'map-track-pos';
@@ -268,8 +295,10 @@ Edit the [TypeScript core](./src/map-track-pos.src.ts) and [optional React hook]
 
 - `npm run typecheck` checks the source without writing files.
 - `npm run build` generates the readable ES modules (`map-track-pos.src.js` and `react.js`), their declarations and the minified classic script (`map-track-pos.js`). The [demo](#interactive-demo) uses the classic script. `npm pack` rebuilds these files automatically.
-- `npm test` rebuilds and tests the classic script, ES modules and React hook locally. The React tests cover server rendering, Strict Mode and cleanup. Run `node --test` for just the core tests against the existing builds.
+- `npm test` rebuilds and tests the classic script and ES modules. It also runs Leaflet 1.9.4 and 2.0.0-beta.6 in jsdom without loading tiles, and checks React server rendering, Strict Mode and cleanup. Run `node --test` for just the core tests against the existing builds.
 - `npm run size` rebuilds and reports the size of the classic script in bytes and KiB, both uncompressed and compressed with gzip and Brotli. Actual transfer sizes depend on server settings.
+
+To test the package in another project before publication, run `npm pack` in this repository. In the application directory, run `npm install /path/to/map-track-pos-1.1.0.tgz` with the actual archive path. Publishing from the repository runs `npm test` through `prepublishOnly`.
 
 ## Known limitations
 

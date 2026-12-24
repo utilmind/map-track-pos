@@ -115,6 +115,22 @@ for (const version of [1, 2]) {
     });
 }
 
+test('Leaflet falls back when saved bounds are rejected and storage is read-only', () => {
+    const { map, context, storage } = browser();
+    storage.set('city', '51,29x49,31|1');
+    map.fitBounds = () => {
+        throw new Error('Rejected bounds');
+    };
+    context.localStorage.removeItem = () => {
+        throw new Error('Storage is read-only');
+    };
+
+    map.restoreViewport([12, 34, 5], { storageKey: 'city', noHashline: true, track: false });
+    assert.equal(map._viewRestored, false);
+    assert.deepEqual(map.center, { lat: 12, lng: 34 });
+    assert.equal(map.zoom, 5);
+});
+
 test('preserves router state, query and FormSaver suffix', () => {
     const { map, history, location } = browser('#1,2,3z&filter=a%20b&x=1');
     map.restoreViewport([4, 5, 6]).setView([10, 20], 4);

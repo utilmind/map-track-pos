@@ -20,7 +20,8 @@
 - Leaflet and Mapbox GL JS can now share one page and one copy of the plugin.
 - Pass `track: false` to Leaflet’s `restoreViewport()` to restore once without attaching listeners.
 - The demo switches between three map engines and both URL formats while preserving the active view and additional hash parameters.
-- Local regression tests for the browser build, ES modules and React. See [Local tests](./README.md#local-tests).
+- Optional Leaflet peer dependency for Leaflet 1.9 and 2, including the 2.0 beta. Mapbox-only projects can omit Leaflet.
+- Local regression tests for the browser build, ES modules and React, plus integration tests with Leaflet 1.9.4 and 2.0.0-beta.6. The suite runs before publishing from the repository. See [Local tests](./README.md#local-tests).
 
 ### Fixed
 
@@ -28,7 +29,7 @@
 - URL updates preserve the application's `history.state`.
 - Leaflet avoids duplicate tracking handlers and removes them when the map is removed.
 - Mapbox retains pitch after an explicit zero bearing and serializes both current and unrotated bounds. Applying a saved view without options disables animation.
-- Storage errors no longer cause a custom storage key to be parsed as a viewport.
+- Storage errors no longer cause a custom storage key to be parsed as a viewport. Leaflet falls back to the default view even if the browser refuses to delete a rejected saved view.
 
 ## 1.0.0 — Final ES5 snapshot
 

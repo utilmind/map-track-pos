@@ -166,76 +166,79 @@ function parseViewport(hash, leaflet, Bounds, manual) {
 // For a map, pass true for bounds or -1 for unrotated Mapbox bounds.
 // For a hash string, the second argument selects Leaflet coordinate order.
 function getViewportInfo(map, needBounds, Bounds, manual) {
-    let rslt;
-    let isLeaflet;
+    let view;
+    let mapbox;
     let bounds;
-    let boundsArr;
     const isRecover = 'string' === typeof map;
     if (isRecover) {
-        isLeaflet = !!needBounds;
-        rslt = parseViewport(map, isLeaflet, Bounds, manual);
-        if (!rslt) {
+        const isLeaflet = !!needBounds;
+        const parsed = parseViewport(map, isLeaflet, Bounds, manual);
+        if (!parsed) {
             return false;
         }
-        bounds = rslt.bounds;
-        needBounds = !!bounds;
+        view = parsed;
+        if (!isLeaflet) {
+            bounds = parsed.bounds;
+        }
     }
     else {
-        isLeaflet = (undefined === map.getPitch);
-        const center = map.getCenter(), zoom = map.getZoom(), lastView = map._lastViewport;
-        rslt = {
-            zoom: zoom,
-            center: center,
+        const center = map.getCenter();
+        const zoom = map.getZoom();
+        const lastView = map._lastViewport;
+        view = {
+            zoom,
+            center,
             lat: center.lat,
             lng: center.lng,
             // Resizing a Mapbox container can fire moveend without moving the camera.
             isMoved: lastView && (center.lat !== lastView.lat || center.lng !== lastView.lng || zoom !== lastView.zoom),
         };
-        if (needBounds) {
-            bounds = rslt.bounds = map.getBounds();
-            if (isLeaflet) {
-                const corners = bounds;
-                const nw = corners.getNorthWest();
-                const se = corners.getSouthEast();
-                rslt.latNW = nw.lat;
-                rslt.lngNW = nw.lng;
-                rslt.latSE = se.lat;
-                rslt.lngSE = se.lng;
+        if (map.getPitch !== undefined) {
+            mapbox = map;
+            if (needBounds) {
+                bounds = view.bounds = map.getBounds();
+                if (!bounds) {
+                    return false;
+                }
             }
+            view.bearing = map.getBearing();
+            view.pitch = map.getPitch();
         }
-        if (!isLeaflet) {
-            const camera = map;
-            rslt.bearing = camera.getBearing();
-            rslt.pitch = camera.getPitch();
+        else if (needBounds) {
+            const corners = map.getBounds();
+            const nw = corners.getNorthWest();
+            const se = corners.getSouthEast();
+            view.bounds = corners;
+            view.latNW = nw.lat;
+            view.lngNW = nw.lng;
+            view.latSE = se.lat;
+            view.lngSE = se.lng;
         }
     }
-    if (!isLeaflet && needBounds) {
+    if (bounds) {
         // Mapbox returns [southwest, northeast], each in longitude-first order.
-        if (!bounds) {
-            return false;
-        }
-        boundsArr = boundsArray(bounds);
-        rslt.latSW = boundsArr[0][1];
-        rslt.lngSW = boundsArr[0][0];
-        rslt.latNE = boundsArr[1][1];
-        rslt.lngNE = boundsArr[1][0];
+        let boundsArr = boundsArray(bounds);
+        view.latSW = boundsArr[0][1];
+        view.lngSW = boundsArr[0][0];
+        view.latNE = boundsArr[1][1];
+        view.lngNE = boundsArr[1][0];
         if (isRecover || (typeof needBounds === 'number' && needBounds < 0)) {
-            if (!isRecover && (0 !== rslt.bearing || 0 !== rslt.pitch)) {
-                bounds = getStraightBounds(map);
+            if (mapbox && (view.bearing || view.pitch)) {
+                bounds = getStraightBounds(mapbox);
                 if (!bounds) {
                     return false;
                 }
                 boundsArr = boundsArray(bounds);
             }
-            rslt.straightBounds = bounds;
-            rslt.slatSW = boundsArr[0][1];
-            rslt.slngSW = boundsArr[0][0];
-            rslt.slatNE = boundsArr[1][1];
-            rslt.slngNE = boundsArr[1][0];
+            view.straightBounds = bounds;
+            view.slatSW = boundsArr[0][1];
+            view.slngSW = boundsArr[0][0];
+            view.slatNE = boundsArr[1][1];
+            view.slngNE = boundsArr[1][0];
         }
     }
     // Return the viewport segment without the leading # or any form fields.
-    rslt.toString = function (isCenterZoom) {
+    view.toString = function (isCenterZoom) {
         const v = this;
         let value;
         if (v.lat !== undefined && (isCenterZoom || !v.bounds)) {
@@ -256,38 +259,39 @@ function getViewportInfo(map, needBounds, Bounds, manual) {
         return value + (v.bearing ? ',' + v.bearing + 'b' : '')
             + (v.pitch ? ',' + v.pitch + 'p' : '');
     };
-    return rslt;
+    return view;
 }
 function selectStorageKey(storageKey) {
     return storageKey && 'string' === typeof storageKey ? storageKey : defStorageKey;
 }
 // Call once per moveend. Skip hidden maps and temporary camera changes.
-function trackViewport(map, isCenterZoom, storageKey, noHashline, state = map) {
-    if (!measuring.has(map)
-        && isVisible(map.getContainer())) {
-        if (undefined === isCenterZoom) {
-            isCenterZoom = defIsCenterZoom;
-        }
-        const vi = getViewportInfo(map, isCenterZoom ? 0 : -1), vis = vi && vi.toString(isCenterZoom);
-        if (!vi || !vis) {
-            return;
-        }
-        if (vis !== state._lastVStr) {
-            updateHash(vis, noHashline);
-            if (undefined === storageKey || storageKey) {
-                try {
-                    // The timestamp lets a recent save take precedence during a reload.
-                    window.localStorage.setItem(selectStorageKey(storageKey), vis + '|' + Date.now());
-                }
-                catch (err) {
-                    // Storage may be blocked or full. URL tracking still works.
-                }
-            }
-            state._lastViewport = vi;
-            state._lastVStr = vis;
-        }
-        return vi;
+function trackViewport(map, isCenterZoom = defIsCenterZoom, storageKey, noHashline, state = map) {
+    if (measuring.has(map) || !isVisible(map.getContainer())) {
+        return;
     }
+    const view = getViewportInfo(map, isCenterZoom ? 0 : -1);
+    if (!view) {
+        return;
+    }
+    const hash = view.toString(isCenterZoom);
+    if (!hash) {
+        return;
+    }
+    if (hash !== state._lastVStr) {
+        updateHash(hash, noHashline);
+        if (storageKey === undefined || storageKey) {
+            try {
+                // The timestamp lets a recent save take precedence during a reload.
+                window.localStorage.setItem(selectStorageKey(storageKey), hash + '|' + Date.now());
+            }
+            catch {
+                // Storage may be blocked or full. URL tracking still works.
+            }
+        }
+        state._lastViewport = view;
+        state._lastVStr = hash;
+    }
+    return view;
 }
 function readStoredViewport(key) {
     if (key !== undefined && !key) {
@@ -417,7 +421,12 @@ export function installLeaflet(namespace) {
                 }
                 map.isViewportRestored = map._viewRestored = false;
                 if ('storage' === isRestored) {
-                    window.localStorage.removeItem(selectStorageKey(storageKey));
+                    try {
+                        window.localStorage.removeItem(selectStorageKey(storageKey));
+                    }
+                    catch {
+                        // A failed cleanup must not prevent the default view from loading.
+                    }
                 }
             }
             if (defViewport) {
