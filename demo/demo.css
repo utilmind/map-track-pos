@@ -13,7 +13,7 @@ header, .toolbar, .readout, footer, h1, [role=tablist] {
     gap: 10px;
 }
 h1 { font-size: 25px; letter-spacing: -.05em; margin: 0 }
-svg { width: 32px; fill: none; stroke: #00836a; stroke-width: 2.5 }
+h1 svg { width: 32px; fill: none; stroke: #00836a; stroke-width: 2.5 }
 header a, button { color: inherit; font: 600 14px system-ui; text-decoration: none }
 button { cursor: pointer; border: none; background: transparent; padding: 11px 17px; border-radius: 8px }
 button:hover, header a:hover { color: #00745e }
@@ -66,7 +66,7 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 .modes { margin-left: auto; display: flex; gap: 16px; padding-right: 14px; border-right: 1px solid #c7d6d3 }
 .modes label { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 600 14px system-ui }
 .modes input { margin: 0; accent-color: #00765f; width: 16px; height: 16px }
-@media (max-width: 690px) {
+@media (max-width: 820px) {
     .toolbar { flex-wrap: wrap }
     .modes { order: 1; width: 100%; border: 0; padding: 0; gap: 22px }
     .modes label { min-height: 32px }
@@ -77,6 +77,10 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
 @media (max-width: 540px) {
     main { padding-top: 14px }
     .toolbar { margin: 14px 0 10px }
+    [role=tablist] { width: 100% }
+    [role=tab] { flex: 1 0 auto; padding-inline: 5px }
+    .modes { order: 0; width: auto; margin: 0; gap: 10px }
+    .modes label { font-size: 13px }
     button { font-size: 13px; padding: 11px 9px }
     .readout { padding: 12px; flex-wrap: wrap }
     .readout div { flex-basis: 100% }

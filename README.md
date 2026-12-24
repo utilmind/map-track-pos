@@ -14,22 +14,42 @@ The map uses the first part of the hash. Everything from the first `&` onward be
 
 Open [the demo](./demo/index.html) through a local web server. From the repository root, run `python -m http.server 8000` and visit [localhost:8000/demo/](http://localhost:8000/demo/).
 
-Pan the map, switch between Leaflet 1 and Mapbox GL JS, then copy the link. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
+The demo opens with Leaflet 2.0.0-beta.6. Pan the map, switch to Leaflet 1.9.4 or Mapbox GL JS, then copy the link. The URL selects the active tab with `?engine=leaflet2`, `?engine=leaflet` or `?engine=mapbox`. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
 
 Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the saved area on a different screen. The demo detects the format from the first hash segment when you open a link. Switching formats updates the URL without moving the map.
 
-Both tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep the `demo/` directory next to `map-track-pos.js`.
+All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep the `demo/` directory next to `map-track-pos.js`.
 
 ## Quick start
 
-Copy [map-track-pos.js](./map-track-pos.js) into your project. Load your map library and its CSS, then load the script before creating the map.
+Copy [map-track-pos.js](./map-track-pos.js) into your project. For classic scripts, load your map library and its CSS first. The plugin automatically registers with both `window.L` and `window.mapboxgl` when available. For ES modules, register Leaflet explicitly as shown below.
 
 ```html
 <div id="map" style="height: 400px"></div>
 <script src="./map-track-pos.js"></script>
 ```
 
-Choose **one** of the following examples. At load time, the script extends `L.Map` if it finds the global Leaflet object `L`. Otherwise, it adds helper functions to the global `mapboxgl` object.
+### Leaflet 2 (ES modules)
+
+With the container and plugin script above, load the matching Leaflet stylesheet and module. Pass the imported namespace to `MapTrackPos.installLeaflet()` once before creating maps. This also works alongside a separate Leaflet 1 global.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
+<script type="module">
+    import * as Leaflet from 'https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js';
+
+    MapTrackPos.installLeaflet(Leaflet);
+    const map = new Leaflet.LeafletMap('map').restoreViewport([50.4501, 30.5234, 12], {
+        storageKey: 'city-map'
+    });
+
+    new Leaflet.TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+</script>
+```
+
+Both Leaflet versions share the same viewport API. With Leaflet 2's classic `leaflet-global.js` build, load the plugin after Leaflet and use `new L.LeafletMap('map')`.
 
 ### Leaflet 1.x
 
@@ -45,7 +65,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 ```
 
-Leaflet starts tracking automatically on the first call. The plugin saves the view on `moveend` and checks it again on `beforeunload`.
+Leaflet starts tracking automatically on the first call and removes the tracking handlers when you call `map.remove()`. The plugin saves the view on `moveend` and checks it again on `beforeunload`.
 
 ### Mapbox GL JS
 
@@ -78,7 +98,7 @@ Mapbox uses `[longitude, latitude]` for the center. The URL always starts with l
 
 ## Configuration
 
-Leaflet takes an options object. The Mapbox helpers take the same settings as positional arguments, in the order shown below.
+Leaflet takes an options object. To restore once and handle future changes yourself, pass `track: false` on the first call (Leaflet only). The Mapbox helpers take the three settings in the table as positional arguments, in the order shown.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -91,7 +111,6 @@ Leaflet takes an options object. The Mapbox helpers take the same settings as po
 map.restoreViewport([50.4501, 30.5234, 12], { storageKey: false });
 
 // Leaflet: remember the view locally and leave the URL alone.
-// Supply an explicit key so Leaflet registers the tracking handlers.
 map.restoreViewport([50.4501, 30.5234, 12], {
     storageKey: 'private-map',
     noHashline: true
@@ -170,12 +189,11 @@ All functions below are available on `mapboxgl`.
 
 For either engine, call `getViewportInfo(map).toString()` on the Mapbox helper or `map.getViewportInfo().toString()` on Leaflet to get the center and zoom string without the leading `#`.
 
-## Known limitations in 1.0
+## Known limitations
 
 - Zero latitude or longitude can fail to serialize or restore. The Mapbox `applyViewport()` helper also skips center views at zoom zero.
 - The plugin reads the hash on restoration. It does not listen for later `hashchange` events.
 - URL updates replace the current `history.state` with `null`. Use `noHashline: true` if your router needs that state or owns the first hash segment.
-- Leaflet has no built-in teardown method for its tracking handlers. In Mapbox applications, remove your own listeners when disposing of the map.
 
 ## Author
 

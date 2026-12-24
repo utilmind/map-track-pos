@@ -5,12 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
     <title>map-track-pos · Leaflet and Mapbox GL JS demo</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" id="css-leaflet2" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
+    <link rel="stylesheet" id="css-leaflet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.css">
     <link rel="stylesheet" href="demo.css">
-    <!-- Version 1.0 registers one integration per load. Register Mapbox before L exists. -->
     <script defer src="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.js"></script>
-    <script defer src="../map-track-pos.js"></script>
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="../map-track-pos.js"></script>
     <script defer src="demo.js"></script>
@@ -23,7 +22,8 @@
     </header>
     <div class="toolbar">
         <div role="tablist" aria-label="Map engine">
-            <button role="tab" id="leaflet" aria-controls="leaflet-map" aria-selected="true">Leaflet 1</button>
+            <button role="tab" id="leaflet2" aria-controls="leaflet2-map" aria-selected="true">Leaflet 2</button>
+            <button role="tab" id="leaflet" aria-controls="leaflet-map" aria-selected="false" tabindex="-1">Leaflet 1</button>
             <button role="tab" id="mapbox" aria-controls="mapbox-map" aria-selected="false" tabindex="-1">Mapbox GL JS</button>
         </div>
         <div class="modes" role="radiogroup" aria-label="URL format">
@@ -34,7 +34,8 @@
     </div>
     <section>
         <div class="stage">
-            <div role="tabpanel" id="leaflet-map" aria-labelledby="leaflet"></div>
+            <div role="tabpanel" id="leaflet2-map" aria-labelledby="leaflet2"></div>
+            <div role="tabpanel" id="leaflet-map" aria-labelledby="leaflet" hidden></div>
             <div role="tabpanel" id="mapbox-map" aria-labelledby="mapbox" hidden></div>
             <div id="error" role="alert" hidden></div>
             <noscript>Enable JavaScript to view the maps.</noscript>

@@ -3,21 +3,12 @@
  * (c) 2020-2024 https://github.com/utilmind
  */
 
-// ================
-// ES6
-// import mapboxgl from "mapbox-gl";
-
-// ================
-// ES5
-
 (function(undefined) {
     var defStorageKey = 'map-pos',
         defIsCenterZoom = 1, // 0/FALSE = positioning by NExSW points. 1/TRUE = positioning by central point + zoom level.
         hashDelimiter = '&', // we preserve everything in hash line after the first occurrence of this delimiter. Set it to FALSE to not use it.
 
         storagePriorityMs = 5000, // milliseconds. // AK 11.12.2021: if page refreshed (by F5 for example), #hash in the address line not updating immediately. So coordinates in storage should have higher priority during N ms.
-
-        isLeaflet = 'object' === typeof L,
 
 
         // @private functions
@@ -391,8 +382,9 @@
         };
 
 
-    if (isLeaflet) { // if we have Leaflet -- gracefully set up as Leaflet plugin.
-        L.Map.include({
+    function installLeaflet(L) {
+        var MapClass = L.LeafletMap || L.Map;
+        MapClass.include({
 
             // @public variable
             _viewRestored: undefined, // defined after 1st call of restoreViewport().
@@ -440,20 +432,25 @@
 
                     isRestored = vi && vi.restored || false; // TRUEISH if restored (string 'storage' OR 'hash'). Or boolean FALSE, if no viewportInfo. But not undefined, it's property for export.
 
-                // hook few events while map._viewRestored is undefined, to avoid multiple hooking.
-                if ((undefined === map._viewRestored) // hook events only ONCE.
-                        && (!noHashline || storageKey)) {
+                // Register once, even if an earlier call only restored the viewport.
+                if (options.track !== false && !map._mapTrackPosHandler
+                        && (!noHashline || storageKey || storageKey === undefined)) {
 
                     var trackViewportChanges = function() {
                             // we checking whether map is currently VISIBLE inside... If map is NOT VISIBLE, we don't updating viewport position.
                             trackViewport(map, isCenterZoom, storageKey, noHashline);
                         };
 
+                    map._mapTrackPosHandler = trackViewportChanges;
                     map.on('moveend', trackViewportChanges); // AK: no need to hook zoomend. One 'moveend' perfectly serves to us.
                     // AK: I reproduced situations when map still continue moving (with animation), but page is closing.
                     window.addEventListener('beforeunload', trackViewportChanges); // ...again... position will be saved only if map is visible.
 
-                    // TODO: remove event listener when the map control destroyed
+                    map.once('unload', function() {
+                        map.off('moveend', trackViewportChanges);
+                        window.removeEventListener('beforeunload', trackViewportChanges);
+                        delete map._mapTrackPosHandler;
+                    });
                 }
 
                 map._viewRestored = isRestored; // MUTATION of map object.
@@ -537,17 +534,17 @@
 
         });
 
-    }else { // *** MapBox ***
-            // if there is no Leaflet (L-object), we consider that it's for the MapBox. Just add following GLOBAL functions...
-            //   getViewportInfo() -- get current Viewport information.
-            //       * use getViewportInfo().toString() to get the #hash line with coordinates.
-            //   trackViewport()   -- hook 'moveend' and 'zoomend', save current position to localStorage
-            //   restoreViewport() -- recover stored Viewport information from address line (hash) OR storage
-            //   getStraightBounds() -- get visible viewport of the map (with getBounds()), but ignoring bearing and pitch.
-            //   latLngToStr() -- human readable string with latitude + longitude.
+    }
 
-        // alter existing static mapbox object. But scope can be 'window' too.
-        var scope = mapboxgl;
+    // ES modules do not create a global L. Let callers register their own
+    // Leaflet namespace, even when another version is already on the page.
+    window.MapTrackPos = { installLeaflet: installLeaflet };
+    if (window.L && (window.L.LeafletMap || window.L.Map)) {
+        installLeaflet(window.L);
+    }
+
+    if (window.mapboxgl) {
+        var scope = window.mapboxgl;
 
         scope.getViewportInfo = getViewportInfo; // (map, needBounds, bounds)
         scope.trackViewport   = trackViewport;   // (map, isCenterZoom, storageKey, noHashline)

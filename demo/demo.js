@@ -8,7 +8,9 @@ const errorBox = document.querySelector('#error');
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const home = { lat: 50.4501, lng: 30.5234, zoom: 12 };
-let leaflet, mapbox, active;
+const leafletMaps = new Map();
+let mapbox, active;
+let restoredBounds = false;
 let view = home;
 const formats = document.querySelectorAll('input[name="format"]');
 let isCenterZoom = !location.hash.split('&', 1)[0].includes('x');
@@ -33,7 +35,7 @@ updateFormat();
 // Use Leaflet's 256 px world at zoom zero as the common scale.
 // Mapbox GL starts at 512 px, so its equivalent zoom is one less.
 function readView() {
-    const map = active === 'leaflet' ? leaflet : mapbox;
+    const map = active === 'mapbox' ? mapbox : leafletMaps.get(active);
     const { lat, lng } = map.getCenter();
     return { lat, lng, zoom: map.getZoom() + (map === mapbox ? 1 : 0) };
 }
@@ -45,9 +47,9 @@ function publish() {
     // Measuring straight bounds in Mapbox can itself trigger moveend.
     publishing = true;
     try {
-        const info = active === 'leaflet'
-            ? leaflet.getViewportInfo(!isCenterZoom)
-            : mapboxgl.getViewportInfo(mapbox, isCenterZoom ? 0 : -1);
+        const info = active === 'mapbox'
+            ? mapboxgl.getViewportInfo(mapbox, isCenterZoom ? 0 : -1)
+            : leafletMaps.get(active).getViewportInfo(!isCenterZoom);
         const serialized = info.toString(isCenterZoom);
         if (!serialized) return;
         const url = new URL(location.href);
@@ -61,26 +63,23 @@ function publish() {
     }
 }
 
-function openLeaflet(initial) {
+function openLeaflet(engine, api, initial) {
+    let leaflet = leafletMaps.get(engine);
     if (!leaflet) {
-        leaflet = L.map('leaflet-map', { zoomSnap: 0, minZoom: 1, maxZoom: 19 });
+        const MapClass = api.LeafletMap || api.Map;
+        leaflet = new MapClass(engine + '-map', { zoomSnap: 0, minZoom: 1, maxZoom: 19 });
         leaflet.attributionControl.setPosition('bottomleft');
-        L.tileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet);
+        new api.TileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet);
         if (initial) {
-            // The shared restore helper's last argument selects Leaflet coordinate order.
-            const start = mapboxgl.restoreViewport(home, isCenterZoom, false, false, true);
-            if (start.bounds) {
-                leaflet.fitBounds(start.bounds, { animate: false });
-                // Leaflet rounds its pixel origin. Keep both corners inside the map.
-                if (!leaflet.getBounds().contains(start.bounds)) {
-                    leaflet.fitBounds(start.bounds, { padding: [1, 1], animate: false });
-                }
-            } else {
-                leaflet.setView([start.lat, start.lng], start.zoom);
-            }
+            leaflet.restoreViewport(home, {
+                storageKey: false, track: false, animate: false, isCenterZoom,
+                padding: isCenterZoom ? [0, 0] : [1, 1]
+            });
+            restoredBounds = !isCenterZoom && leaflet._viewRestored === 'hash';
         }
+        leafletMaps.set(engine, leaflet);
         leaflet.on('moveend', () => {
-            if (active === 'leaflet') publish();
+            if (active === engine) publish();
         });
     }
     if (!initial) {
@@ -107,6 +106,7 @@ function openMapbox(initial) {
         });
         mapbox.addControl(new mapboxgl.NavigationControl());
         if (start.bounds) {
+            restoredBounds = true;
             mapbox.fitBounds(start.bounds, { animate: false });
             mapbox.jumpTo({ bearing: start.bearing, pitch: start.pitch });
         }
@@ -118,14 +118,29 @@ function openMapbox(initial) {
     if (!initial) mapbox.jumpTo(camera);
 }
 
-function activate(engine, initial = false) {
+let leaflet2;
+let requested;
+async function activate(engine, initial = false) {
+    requested = engine;
+    if (engine === 'leaflet2' && !leaflet2) {
+        try {
+            const api = await import('https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js');
+            MapTrackPos.installLeaflet(api);
+            leaflet2 = api;
+        } catch (error) {
+            console.error(error);
+        }
+        if (requested !== engine) return;
+    }
     if (active === engine) return;
     if (active) {
-        const previous = active === 'leaflet' ? leaflet : mapbox;
+        const previous = active === 'mapbox' ? mapbox : leafletMaps.get(active);
         previous.stop();
         view = readView();
     }
     active = engine;
+    document.querySelector('#css-leaflet2').disabled = engine !== 'leaflet2';
+    document.querySelector('#css-leaflet').disabled = engine !== 'leaflet';
     stage.dataset.engine = engine;
     tabs.forEach((tab, index) => {
         const selected = tab.id === engine;
@@ -135,11 +150,11 @@ function activate(engine, initial = false) {
     });
     errorBox.hidden = true;
     try {
-        if (engine === 'leaflet') openLeaflet(initial);
-        else openMapbox(initial);
+        if (engine === 'mapbox') openMapbox(initial);
+        else openLeaflet(engine, engine === 'leaflet2' ? leaflet2 : L, initial);
     } catch (error) {
         console.error(error);
-        errorBox.textContent = 'Could not open ' + (engine === 'leaflet' ? 'Leaflet.' : 'Mapbox GL JS. Check WebGL support.') +
+        errorBox.textContent = 'Could not open ' + (engine !== 'mapbox' ? 'Leaflet.' : 'Mapbox GL JS. Check WebGL support.') +
             ' Check your connection or try the other tab.';
         errorBox.hidden = false;
         active = null;
@@ -148,7 +163,7 @@ function activate(engine, initial = false) {
 
     // Fitting a different aspect ratio reveals extra ground. Keep the original
     // bounds link until the user actually changes the view.
-    if (initial && !isCenterZoom && mapboxgl.getViewportInfo(location.hash, engine === 'leaflet')?.bounds) {
+    if (initial && restoredBounds) {
         hashField.value = location.hash;
     } else {
         publish();
@@ -160,14 +175,16 @@ tabs.forEach((tab, index) => {
     tab.onkeydown = event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
-        const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index];
+        const offset = event.key === 'ArrowLeft' ? -1 : 1;
+        const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+            (index + offset + tabs.length) % tabs.length];
         next.focus();
         next.click();
     };
 });
 
 document.querySelector('#reset').onclick = () => {
-    if (active === 'leaflet') leaflet.setView([home.lat, home.lng], home.zoom, { reset: true, animate: false });
+    if (leafletMaps.has(active)) leafletMaps.get(active).setView([home.lat, home.lng], home.zoom, { reset: true, animate: false });
     if (active === 'mapbox') mapbox.jumpTo({ center: [home.lng, home.lat], zoom: home.zoom - 1, bearing: 0, pitch: 0 });
 };
 
@@ -189,5 +206,6 @@ if (location.protocol === 'file:') {
     errorBox.hidden = false;
     document.querySelectorAll('button, input').forEach(control => control.disabled = true);
 } else {
-    activate(new URL(location.href).searchParams.get('engine') === 'mapbox' ? 'mapbox' : 'leaflet', true);
+    const engine = new URL(location.href).searchParams.get('engine');
+    activate(tabs.some(tab => tab.id === engine) ? engine : 'leaflet2', true);
 }
