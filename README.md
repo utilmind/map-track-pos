@@ -167,7 +167,7 @@ With both sources enabled, the plugin selects a source when you call `restoreVie
 
 Storage entries contain the serialized view followed by `|` and a timestamp in milliseconds. If the browser blocks storage, URL tracking can still work. To always give shared links priority over recent local changes, disable storage with `storageKey: false`.
 
-Tracking skips containers with zero width and avoids writing an unchanged view. URL updates use `history.replaceState()`, so panning does not add a browser history entry for every move.
+Tracking skips containers with zero width and avoids writing an unchanged view. URL updates preserve `history.state` and use `history.replaceState()`, so panning does not add a browser history entry for every move.
 
 ## API reference
 
@@ -197,11 +197,19 @@ All functions below are available on `mapboxgl`.
 
 For either engine, call `getViewportInfo(map).toString()` on the Mapbox helper or `map.getViewportInfo().toString()` on Leaflet to get the center and zoom string without the leading `#`.
 
+## Local tests
+
+Run the following command from the repository root with Node.js 20 or later.
+
+```sh
+node --test
+```
+
+The tests use Node's built-in test runner and small stand-ins for the browser and map APIs. No install, network access or API token is required. For a rendering check, run the [interactive demo](#interactive-demo) in a browser.
+
 ## Known limitations
 
-- Zero latitude or longitude can fail to serialize or restore. The Mapbox `applyViewport()` helper also skips center views at zoom zero.
 - The plugin reads the hash on restoration. It does not listen for later `hashchange` events.
-- URL updates replace the current `history.state` with `null`. Use `noHashline: true` if your router needs that state or owns the first hash segment.
 
 ## Author
 

@@ -49,7 +49,7 @@
                 // WARNING 11.12.2021: #hash updates not immediately. If browser window receives 'beforeunload', the #hash updating to late to be actually updated before the page refresh.
                 // So we're setting up the kludge, timestamp of last occurrence of 'beforeunload', to use value in localStorage as priority.
 
-                history.replaceState(null, null, location.origin + location.pathname + location.search + '#' + hash);
+                history.replaceState(history.state, '', location.origin + location.pathname + location.search + '#' + hash);
             }
             // WARNING: On 13.02.2021 cursor flicker on replaceState(). Changes to default state for a moment. This is known bug described at https://bugs.chromium.org/p/chromium/issues/detail?id=1128213
             // StackOverflow discussion: https://stackoverflow.com/questions/35524886/custom-cursor-blinking-when-using-window-history-replacestate
@@ -82,130 +82,82 @@
             return resultBounds;
         },
 
+        // Accept decimal coordinates, including scientific notation emitted by JS.
+        parseNumber = function(value) {
+            if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) return NaN;
+            var n = Number(value);
+            return isFinite(n) ? n : NaN;
+        },
+
+        parseLongitude = function(value) {
+            var lng = parseNumber(value) % 360;
+            if (lng > 180) return lng - 360;
+            if (lng < -180) return lng + 360;
+            return lng === 0 ? 0 : lng;
+        },
+
+        parseViewport = function(hash, leaflet) {
+            if (hashDelimiter) hash = hash.split(hashDelimiter, 1)[0];
+            var parts = hash.replace(/^#/, '').replace(/%2C/gi, ',').split(','),
+                lat = parseNumber(parts[0]),
+                lng, zoom, south, oppositeLng, bounds, view,
+                bearing = 0, pitch = 0, i = 3;
+
+            if (parts.length < 3 || !isFinite(lat) || Math.abs(lat) > 86) return false;
+            if (parts[i] && /b$/i.test(parts[i])) bearing = parseNumber(parts[i++].slice(0, -1));
+            if (parts[i] && /p$/i.test(parts[i])) pitch = parseNumber(parts[i++].slice(0, -1));
+            if (i !== parts.length || !isFinite(bearing) || !isFinite(pitch)) return false;
+
+            var pair = parts[1].split('x');
+            lng = parseLongitude(pair[0]);
+            if (!isFinite(lng)) return false;
+            if (pair.length === 1) {
+                if (!/z$/i.test(parts[2])) return false;
+                zoom = parseNumber(parts[2].slice(0, -1));
+                if (!isFinite(zoom)) return false;
+                view = { center: leaflet ? [lat, lng] : [lng, lat], zoom: zoom, lat: lat, lng: lng };
+            } else {
+                if (pair.length !== 2) return false;
+                south = parseNumber(pair[1]);
+                oppositeLng = parseLongitude(parts[2]);
+                if (!isFinite(south) || Math.abs(south) > 86 || !isFinite(oppositeLng)) return false;
+                // The legacy formats use different diagonals and API coordinate orders.
+                if (leaflet) {
+                    view = {
+                        bounds: [[lat, lng], [south, oppositeLng]],
+                        latNW: lat, lngNW: lng, latSE: south, lngSE: oppositeLng
+                    };
+                } else {
+                    bounds = new mapboxgl.LngLatBounds([[oppositeLng, south], [lng, lat]]);
+                    view = { bounds: bounds };
+                }
+            }
+            if (!leaflet) {
+                view.bearing = bearing;
+                view.pitch = pitch;
+            }
+            return view;
+        },
+
         getViewportInfo = function(map, // either map, or string argument (#hashline)
             // if this argument has string type, we're retrieving parameters from the string, instead of map
                                 needBounds) { // OR isLeaflet, in case if map (1st argument) is a #hashline.
                                               // Negative value (-1) returns straightBounds (supported in mapBox only)
-            var rslt,
+            var rslt, isLeaflet,
                 bounds,
                 boundsArr,
                 isRecover = 'string' === typeof map;
 
-            // getting from input string...
             if (isRecover) {
-                var isLeaflet = needBounds,
-
-                    fl0at = function(v) {
-                        return parseFloat(v);
-                    },
-
-                    getCoordVal = function(index, expectingLastChar) {
-                        var r = 0;
-                        return (undefined !== map[index])
-                                && (expectingLastChar === map[index][map[index].length-1].toLowerCase())
-                                && (r = map[index].slice(0, -1))
-                                && !isNaN(r) ? fl0at(r) : 0;
-                    },
-
-                    // returns fixed lng or FALSE if incorrect format.
-                    isValidLatLng = function(lat, lng) {
-                        // AK 11.08.2020: TODO watch limitRegionBounds and do autoCenterBounds.
-                        if (lat < -86 || lat > 86) { // actually 90, but it's center.
-                            return false; // incorrect coordinates
-                        }
-
-                        if (lng < -180) {
-                            lng = lng % 360 + 360; // AK: not the same as %=, don't be confused.
-                        }else if (lng > 180) {
-                            lng = lng % 360 - 360;
-                        }
-                        return lng;
-                    };
-
-                // remove possible accidental #hash-symbol in the beginning
-                if ('#' === map[0]) {
-                    map = map.slice(1);
-                }
-                if (hashDelimiter && (-1 !== (rslt = map.indexOf(hashDelimiter)))) {
-                    map = map.slice(0, rslt);
-                    rslt = 0; // clean up
-                }
-
-                if ((map = map.replace(/%2C/gi, ',') // rare case, when the coordinates are unnecessarily urlescaped. %2C is comma (,)
-                              .split(','))
-                        && (2 < map.length)
-                        && !isNaN(map[0])
-                        && (!isNaN(map[1]) || (rslt = map[1].indexOf('x')))) {
-
-                    // it's NE/SW (or NW/SE) coordinates?
-                    if (needBounds = 0 < rslt) { // -1 = not found. But we don't need 0 either.
-                        rslt = map[1].split('x');
-                        if (isNaN(rslt[0]) || isNaN(rslt[1]) || isNaN(map[2])) {
-                            return false; // invalid format
-                        }
-                        var latNE = fl0at(map[0]), // don't be confused. It's mapBox-style points. For Leaflet we're using NW/SE.
-                            lngNE = isValidLatLng(latNE, fl0at(rslt[0])),
-                            latSW = fl0at(rslt[1]),
-                            lngSW = isValidLatLng(latSW, fl0at(map[2]));
-
-                        if (!lngNE || !lngSW) {
-                            return false;  // incorrect latitude
-                        }
-                        if (isLeaflet) {
-                            rslt = {
-                                bounds: /*L.latLngBounds(*/[ // latLng for Leaflet (BTW it's actually NW/SE)
-                                            [latNE, lngNE],
-                                            [latSW, lngSW]
-                                        ],
-                                latNW: latNE,  // attention! NW/SE for Leaflet.
-                                lngNW: lngNE,
-                                latSE: latSW,
-                                lngSE: lngSW
-                            };
-                        }else {
-                            boundsArr = [ // lngLat for MapBox.
-                                          // Yes, [0] is SW, [1] is NE. :-/
-                                          [lngSW, latSW], // new mapboxgl.LngLat(lngSW, latSW)
-                                          [lngNE, latNE] // new mapboxgl.LngLat(lngNE, latNE)
-                                        ];
-
-                            rslt = { // (we need initialized rslt anyway)
-                                bounds: new mapboxgl.LngLatBounds(boundsArr)
-                            }
-                        }
-
-                    }else {
-                        var lat = fl0at(map[0]),
-                            lng = isValidLatLng(lat, fl0at(map[1]));
-
-                        if (!lng)
-                            return false; // incorrect lattitude
-
-                        rslt = {
-                            center: isLeaflet
-                                ? [lat, lng]  // latLng for Leaflet
-                                : [lng, lat], // lngLat for MapBox
-                            zoom: getCoordVal(2, 'z'),
-                            lat: lat,
-                            lng: lng
-                        };
-                    }
-
-                    // finalize restoration. MapBox only. Both centered and 2-point positioning.
-                    if (!isLeaflet) {
-                        rslt.pitch = getCoordVal(
-                            (rslt.bearing = getCoordVal(3, 'b')) // b = bearing
-                                ? 4 // if bearing specified, use 4th value.
-                                : 3 // No bearing? Use 3rd.
-                            , 'p'); // p = pitch
-                    }
-                }else {
-                    return false; // incorrect format
-                }
+                isLeaflet = needBounds;
+                rslt = parseViewport(map, isLeaflet);
+                if (!rslt) return false;
+                bounds = rslt.bounds;
+                needBounds = !!bounds;
             }else { // map must be specified
-                var isLeaflet = (undefined === map.getPitch),
+                isLeaflet = (undefined === map.getPitch);
                 // getting from map... 'center' and 'zoom' is universal for both Leaflet and MapBox.
-                    center = map.getCenter(),
+                var center = map.getCenter(),
                     zoom = map.getZoom(),
                     lastView = map._lastViewport;
 
@@ -242,9 +194,7 @@
             }
 
             if (!isLeaflet && needBounds) { // continue mutation. MapBox only.
-                if (!isRecover) { // when we restoring saved position, we already have boundsArr
-                    boundsArr = bounds.toArray();
-                }
+                boundsArr = bounds.toArray();
                 rslt.latSW = boundsArr[0][1]; // [0] = SW, [1] = NE.
                 rslt.lngSW = boundsArr[0][0];
                 rslt.latNE = boundsArr[1][1]; // swap
@@ -267,22 +217,21 @@
 
             // AK: I don't want to use Object.assign() and still want this code on IE. So let's simply mutate result object.
             rslt.toString = function(isCenterZoom) {
-                var v = this,
-                    hasBounds = v.latNE || v.latNW;
-
-                if (v.lat || hasBounds) { // if have coordinates to show
-                    return (!hasBounds || (isCenterZoom && v.lat)
-                                  // isCenterZoom:
-                                ? v.lat + ',' + v.lng + ',' + v.zoom + 'z'
-                                  // 2-points:
-                                : (undefined === v.slatNE // it's Leaflet or MapBox?
-                                    ? v.latNW + ',' + v.lngNW + 'x' + v.latSE + ',' + v.lngSE // Leaflet use NW x SE
-                                    : v.slatNE + ',' + v.slngNE + 'x' + v.slatSW + ',' + v.slngSW // MapBox use NE x SW
-                                  ))
-                        + (v.bearing ? ',' + v.bearing + 'b' : '')
-                        + (v.pitch ? ',' + v.pitch + 'p' : '');
+                var v = this, value;
+                if (v.lat !== undefined && (isCenterZoom || !v.bounds)) {
+                    value = v.lat + ',' + v.lng + ',' + v.zoom + 'z';
+                } else if (v.latNW !== undefined) {
+                    value = v.latNW + ',' + v.lngNW + 'x' + v.latSE + ',' + v.lngSE;
+                } else if (v.slatNE !== undefined) {
+                    value = v.slatNE + ',' + v.slngNE + 'x' + v.slatSW + ',' + v.slngSW;
+                } else if (v.latNE !== undefined) {
+                    value = v.latNE + ',' + v.lngNE + 'x' + v.latSW + ',' + v.lngSW;
+                } else {
+                    return;
                 }
-            }
+                return value + (v.bearing ? ',' + v.bearing + 'b' : '')
+                             + (v.pitch ? ',' + v.pitch + 'p' : '');
+            };
 
             return rslt;
         },
@@ -349,7 +298,7 @@
                     }
 
                 }catch(err) {
-                    // console.error("Can't read from localStorage."); // localStorage blocked by paranoiac browser, like Brave with default settings
+                    storageKey = null;
                 }
             }
 
@@ -372,8 +321,8 @@
         },
 
         latLngToStr = function(latLng, numClass) { // e.g. numClass = 'fw-semibold'. This will make bolder font for numbers only.
-            var lat = latLng.lat || latLng[0],
-                lng = latLng.lng || latLng[1],
+            var lat = latLng.lat === undefined ? latLng[0] : latLng.lat,
+                lng = latLng.lng === undefined ? latLng[1] : latLng.lng,
                 numClassStart = numClass ? '<span class="' + numClass + '">' : '',
                 numClassEnd = numClass ? '</span>' : '';
 
@@ -570,8 +519,8 @@
 
             if ('string' === typeof vi) {
                 vi = getViewportInfo(vi);
-                // if (!vi) { console.error('Bad viewport info'); return; }
             }
+            if (!vi) return;
 
             // $.extend(options, vi) without jQuery, without ESMA6's Object.assign().
             for (var key in vi) {
@@ -580,7 +529,7 @@
             if (vi.bounds) { // By default MapBox restore only central point + zoom. Let's fit the viewport to bounding rectangle instead.
                 map.fitBounds(vi.bounds, options); // Adjust animation 'speed' or overall 'duration' in options.
 
-            }else if (vi.zoom) { // TODO: test + implement!
+            }else if (vi.zoom !== undefined) {
                 // alternatively use flyTo for non-linear transitions.
                 map.easeTo(options); // L.Map.prototype.setView.call(). Adjust animation 'speed' or overall 'duration' in options.
             }
