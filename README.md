@@ -2,6 +2,8 @@
 
 Share a Leaflet or Mapbox GL JS view through the URL hash and restore the last view from `localStorage`.
 
+[Live demo](https://map-track-pos.utilmind.com/) · [Quick start](#quick-start) · [API reference](#api-reference) · [MIT license](./LICENSE)
+
 Pan or zoom the map, then copy the URL. A visitor opening the link can see the same area, including any search filters saved alongside the map by [FormSaver](#sharing-the-hash-with-formsaver).
 
 ```text
@@ -12,13 +14,19 @@ The map uses the first part of the hash. Everything from the first `&` onward be
 
 ## Interactive demo
 
-Open [the demo](./demo/index.html) through a local web server. From the repository root, run `python -m http.server 8000` and visit [localhost:8000/demo/](http://localhost:8000/demo/).
+Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox).
+
+To run [the demo](./demo/index.html) locally, use a web server. From the repository root, run `python -m http.server 8000` and visit [localhost:8000/demo/](http://localhost:8000/demo/).
 
 The demo opens with Leaflet 2.0.0-beta.6. Pan the map, switch to Leaflet 1.9.4 or Mapbox GL JS, then copy the link. The URL selects the active tab with `?engine=leaflet2`, `?engine=leaflet` or `?engine=mapbox`. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
 
 Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the saved area on a different screen. The demo detects the format from the first hash segment when you open a link. Switching formats updates the URL without moving the map.
 
 All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep the `demo/` directory next to `map-track-pos.js`.
+
+## Requirements
+
+Use one of the map libraries listed above. The plugin has no other runtime dependencies. The demo was tested in desktop Chrome at desktop and mobile viewport widths. The Leaflet 2 module example requires native ES modules. The Mapbox tab also requires WebGL.
 
 ## Quick start
 
@@ -197,4 +205,8 @@ For either engine, call `getViewportInfo(map).toString()` on the Mapbox helper o
 
 ## Author
 
-Created by [utilmind](https://github.com/utilmind) in 2020 and used in multiple Leaflet and Mapbox GL JS projects.
+Created by [Oleksii Kuznietsov (utilmind)](https://github.com/utilmind) in 2020 and used in multiple Leaflet and Mapbox GL JS projects.
+
+## License
+
+[MIT](./LICENSE) © 2020–2026 Oleksii Kuznietsov
