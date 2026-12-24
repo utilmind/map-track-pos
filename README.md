@@ -1,8 +1,11 @@
 # map-track-pos
 
+[![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
+[![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
+
 Share a Leaflet or Mapbox GL JS view through the URL hash and restore the last view from `localStorage`.
 
-[Live demo](https://map-track-pos.utilmind.com/) · [Quick start](#quick-start) · [API reference](#api-reference) · [MIT license](./LICENSE)
+[Live demo](https://map-track-pos.utilmind.com/) · [Quick start](#quick-start) · [API reference](#api-reference) · [Changelog](./CHANGELOG.md)
 
 Pan or zoom the map, then copy the URL. A visitor opening the link can see the same area, including any search filters saved alongside the map by [FormSaver](#sharing-the-hash-with-formsaver).
 
@@ -30,7 +33,7 @@ Use one of the map libraries listed above. The plugin has no other runtime depen
 
 ## Quick start
 
-Copy [map-track-pos.js](./map-track-pos.js) into your project. For classic scripts, load your map library and its CSS first. The plugin automatically registers with both `window.L` and `window.mapboxgl` when available. For ES modules, register Leaflet explicitly as shown below.
+Copy [map-track-pos.js](./map-track-pos.js) or [map-track-pos.min.js](./map-track-pos.min.js) into your project. Use the matching filename in the script tag. For classic scripts, load your map library and its CSS first. The plugin automatically registers with both `window.L` and `window.mapboxgl` when available. For ES modules, register Leaflet explicitly as shown below.
 
 ```html
 <div id="map" style="height: 400px"></div>
@@ -74,6 +77,8 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 ```
 
 Leaflet starts tracking automatically on the first call and removes the tracking handlers when you call `map.remove()`. The plugin saves the view on `moveend` and checks it again on `beforeunload`.
+
+Existing Leaflet apps can keep calling `map.restoreViewport(center, zoom, options)`. The plugin accepts `storageName` as an alias for `storageKey` and keeps `map.isViewportRestored` in sync with `map._viewRestored`. See the [upgrade notes](./CHANGELOG.md).
 
 ### Mapbox GL JS
 
@@ -206,6 +211,15 @@ node --test
 ```
 
 The tests use Node's built-in test runner and small stand-ins for the browser and map APIs. No install, network access or API token is required. For a rendering check, run the [interactive demo](#interactive-demo) in a browser.
+
+To test the minified build in PowerShell, run the following commands from the same directory.
+
+```powershell
+$env:TEST_MINIFIED = '1'
+try { node --test } finally { Remove-Item Env:TEST_MINIFIED }
+```
+
+To regenerate the minified file with Terser 5.44.1, run `terser map-track-pos.js --compress --mangle --comments some -o map-track-pos.min.js`.
 
 ## Known limitations
 
