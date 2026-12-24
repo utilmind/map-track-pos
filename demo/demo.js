@@ -43,7 +43,9 @@ function readView() {
 // The plugin's automatic Leaflet handler captures its mode on initialization.
 // Serialize on moveend instead so the format can change at runtime.
 function publish() {
-    if (!active || publishing) return;
+    if (!active || publishing) {
+        return;
+    }
     // Measuring straight bounds in Mapbox can itself trigger moveend.
     publishing = true;
     try {
@@ -51,12 +53,16 @@ function publish() {
             ? mapboxgl.getViewportInfo(mapbox, isCenterZoom ? 0 : -1)
             : leafletMaps.get(active).getViewportInfo(!isCenterZoom);
         const serialized = info.toString(isCenterZoom);
-        if (!serialized) return;
+        if (!serialized) {
+            return;
+        }
         const url = new URL(location.href);
         url.searchParams.set('engine', active);
         const suffix = url.hash.indexOf('&');
         url.hash = serialized + (suffix < 0 ? '' : url.hash.slice(suffix));
-        if (url.href !== location.href) history.replaceState(history.state, '', url);
+        if (url.href !== location.href) {
+            history.replaceState(history.state, '', url);
+        }
         hashField.value = location.hash;
     } finally {
         publishing = false;
@@ -79,7 +85,9 @@ function openLeaflet(engine, api, initial) {
         }
         leafletMaps.set(engine, leaflet);
         leaflet.on('moveend', () => {
-            if (active === engine) publish();
+            if (active === engine) {
+                publish();
+            }
         });
     }
     if (!initial) {
@@ -111,11 +119,15 @@ function openMapbox(initial) {
             mapbox.jumpTo({ bearing: start.bearing, pitch: start.pitch });
         }
         mapbox.on('moveend', () => {
-            if (active === 'mapbox') publish();
+            if (active === 'mapbox') {
+                publish();
+            }
         });
     }
     mapbox.resize();
-    if (!initial) mapbox.jumpTo(camera);
+    if (!initial) {
+        mapbox.jumpTo(camera);
+    }
 }
 
 let leaflet2;
@@ -130,9 +142,13 @@ async function activate(engine, initial = false) {
         } catch (error) {
             console.error(error);
         }
-        if (requested !== engine) return;
+        if (requested !== engine) {
+            return;
+        }
     }
-    if (active === engine) return;
+    if (active === engine) {
+        return;
+    }
     if (active) {
         const previous = active === 'mapbox' ? mapbox : leafletMaps.get(active);
         previous.stop();
@@ -150,8 +166,11 @@ async function activate(engine, initial = false) {
     });
     errorBox.hidden = true;
     try {
-        if (engine === 'mapbox') openMapbox(initial);
-        else openLeaflet(engine, engine === 'leaflet2' ? leaflet2 : L, initial);
+        if (engine === 'mapbox') {
+            openMapbox(initial);
+        } else {
+            openLeaflet(engine, engine === 'leaflet2' ? leaflet2 : L, initial);
+        }
     } catch (error) {
         console.error(error);
         errorBox.textContent = 'Could not open ' + (engine !== 'mapbox' ? 'Leaflet.' : 'Mapbox GL JS. Check WebGL support.') +
@@ -173,7 +192,9 @@ async function activate(engine, initial = false) {
 tabs.forEach((tab, index) => {
     tab.onclick = () => activate(tab.id);
     tab.onkeydown = event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+            return;
+        }
         event.preventDefault();
         const offset = event.key === 'ArrowLeft' ? -1 : 1;
         const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
@@ -184,8 +205,12 @@ tabs.forEach((tab, index) => {
 });
 
 document.querySelector('#reset').onclick = () => {
-    if (leafletMaps.has(active)) leafletMaps.get(active).setView([home.lat, home.lng], home.zoom, { reset: true, animate: false });
-    if (active === 'mapbox') mapbox.jumpTo({ center: [home.lng, home.lat], zoom: home.zoom - 1, bearing: 0, pitch: 0 });
+    if (leafletMaps.has(active)) {
+        leafletMaps.get(active).setView([home.lat, home.lng], home.zoom, { reset: true, animate: false });
+    }
+    if (active === 'mapbox') {
+        mapbox.jumpTo({ center: [home.lng, home.lat], zoom: home.zoom - 1, bearing: 0, pitch: 0 });
+    }
 };
 
 const copy = document.querySelector('#copy');

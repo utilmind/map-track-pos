@@ -21,8 +21,13 @@ test('bindViewport restores Mapbox bounds without a global library and cleans up
     };
     t.after(() => { delete globalThis.window; });
     const map = Object.assign(new EventEmitter(), {
-        fitBounds(bounds) { this.bounds = bounds; },
-        jumpTo(camera) { this.camera = camera; },
+        fitBounds(bounds) {
+            this.bounds = bounds;
+        },
+
+        jumpTo(camera) {
+            this.camera = camera;
+        },
         getCenter: () => ({ lat: 0, lng: 0 }),
         getZoom: () => 3,
         getBearing: () => 25,

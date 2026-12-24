@@ -18,8 +18,14 @@ function makeMap() {
             this.zoom = zoom;
             this.emit('moveend');
         },
-        getCenter() { return this.center; },
-        getZoom() { return this.zoom; },
+
+        getCenter() {
+            return this.center;
+        },
+
+        getZoom() {
+            return this.zoom;
+        },
         getContainer: () => ({ offsetWidth: 600 })
     });
 }

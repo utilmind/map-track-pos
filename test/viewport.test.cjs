@@ -13,33 +13,64 @@ function browser(hash = '', version = 1) {
     const location = new URL('https://example.org/demo/?filter=1' + hash);
     const history = {
         state: { route: 42 },
+
         replaceState(state, title, url) {
             this.state = state;
             location.href = url;
         }
     };
     class LeafletMap {
-        static include(methods) { Object.assign(this.prototype, methods); }
+        static include(methods) {
+            Object.assign(this.prototype, methods);
+        }
         events = new Map();
-        on(name, fn) { this.events.set(name, fn); }
-        once(name, fn) { this.on(name, fn); }
-        off(name) { this.events.delete(name); }
+
+        on(name, fn) {
+            this.events.set(name, fn);
+        }
+
+        once(name, fn) {
+            this.on(name, fn);
+        }
+
+        off(name) {
+            this.events.delete(name);
+        }
+
         setView([lat, lng], zoom) {
             this.center = { lat, lng };
             this.zoom = zoom;
             this.events.get('moveend')?.();
             return this;
         }
-        fitBounds(bounds) { this.bounds = bounds; return this; }
-        getCenter() { return this.center; }
-        getZoom() { return this.zoom; }
-        getContainer() { return { offsetWidth: 640 }; }
+
+        fitBounds(bounds) {
+            this.bounds = bounds;
+            return this;
+        }
+
+        getCenter() {
+            return this.center;
+        }
+
+        getZoom() {
+            return this.zoom;
+        }
+
+        getContainer() {
+            return { offsetWidth: 640 };
+        }
     }
     const L = { [version === 1 ? 'Map' : 'LeafletMap']: LeafletMap, LatLngBounds: class {} };
     const mapboxgl = {
         LngLatBounds: class {
-            constructor(coords) { this.coords = coords; }
-            toArray() { return this.coords; }
+            constructor(coords) {
+                this.coords = coords;
+            }
+
+            toArray() {
+                return this.coords;
+            }
         }
     };
     const context = {
@@ -52,9 +83,13 @@ function browser(hash = '', version = 1) {
         removeEventListener: key => handlers.delete(key)
     };
     context.window = context;
-    if (version === 1) context.L = L;
+    if (version === 1) {
+        context.L = L;
+    }
     vm.runInNewContext(source, context);
-    if (version === 2) context.MapTrackPos.installLeaflet(L);
+    if (version === 2) {
+        context.MapTrackPos.installLeaflet(L);
+    }
     return { map: new LeafletMap(), api: mapboxgl, location, history, storage, handlers, context };
 }
 
@@ -140,7 +175,9 @@ test('storage-only mode and unavailable storage', () => {
     map.restoreViewport([1, 2, 3], { noHashline: true });
     assert.match(storage.get('map-pos'), /^1,2,3z\|\d+$/);
     assert.equal(location.hash, '#10,20,3z');
-    Object.defineProperty(context, 'localStorage', { get() { throw Error('blocked'); } });
+    Object.defineProperty(context, 'localStorage', { get() {
+        throw Error('blocked');
+    } });
     assert.equal(api.restoreViewport({}, true, 'custom').restored, 'hash');
     map.setView([10, 20], 5);
 });
@@ -168,7 +205,9 @@ test('hidden maps do not write and a blocked storage backend leaves URL tracking
     api.trackViewport(map);
     assert.equal(location.hash, '');
     delete map.getContainer;
-    Object.defineProperty(context, 'localStorage', { get() { throw Error('blocked'); } });
+    Object.defineProperty(context, 'localStorage', { get() {
+        throw Error('blocked');
+    } });
     assert.equal(api.restoreViewport(null, true, '1,2,3z'), null);
     api.trackViewport(map);
     assert.equal(location.hash, '#51,0,8z');
@@ -214,7 +253,9 @@ test('legacy two-argument calls and explicit storageKey overrides', () => {
 test('Mapbox applies bounds immediately with the saved orientation by default', () => {
     const { api } = browser();
     let camera;
-    const map = { fitBounds(bounds, options) { camera = options; } };
+    const map = { fitBounds(bounds, options) {
+        camera = options;
+    } };
     api.applyViewport(map, '50,30x49,29,25b,35p');
     assert.equal(camera.animate, false);
     assert.equal(camera.bearing, 25);

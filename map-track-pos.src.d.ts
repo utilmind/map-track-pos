@@ -11,11 +11,17 @@ export interface ViewportOptions {
 
 interface BaseMap {
     getCenter(): { lat: number; lng: number };
+
     getZoom(): number;
+
     getBounds(): unknown;
+
     getContainer(): { offsetWidth: number };
+
     on(event: 'moveend', listener: () => void): unknown;
+
     off(event: 'moveend', listener: () => void): unknown;
+
     fitBounds: (...args: never[]) => unknown;
 }
 
@@ -26,7 +32,9 @@ export type ViewportMap = BaseMap & (
 
 /** Bind one map and return a cleanup function. Call on the client. */
 export function bindViewport(map: ViewportMap, options?: ViewportOptions): () => void;
+
 export function installLeaflet(namespace: { Map: unknown } | { LeafletMap: unknown }): void;
+
 export function installMapbox(namespace: { LngLatBounds: unknown }): void;
 
 export interface MapViewport {
@@ -44,4 +52,5 @@ export interface MapViewportOptions {
 }
 
 export function restoreMapViewport(defaultView: MapViewport, options?: MapViewportOptions): MapViewport;
+
 export function trackMapViewport(map: ViewportMap, options?: MapViewportOptions): void;
