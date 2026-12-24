@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "target": "ES2020",
+        "module": "ES2020",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "verbatimModuleSyntax": true,
+        "declaration": true,
+        "noEmitOnError": true,
+        "rootDir": "src",
+        "outDir": ".",
+        "newLine": "lf",
+        "erasableSyntaxOnly": true
+    },
+    "include": [
+        "src/*.ts"
+    ],
+    "exclude": [
+        "node_modules"
+    ]
+}

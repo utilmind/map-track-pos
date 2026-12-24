@@ -29,7 +29,7 @@ All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3
 
 ## Requirements
 
-Use one of the map libraries listed above. The core has no other runtime dependencies. React is optional. The demo was tested in desktop Chrome at desktop and mobile viewport widths. The Leaflet 2 module example requires native ES modules. The Mapbox tab also requires WebGL.
+Use a browser with ES2020 support and one of the map libraries listed above. The core has no other runtime dependencies. React is optional. The demo was tested in desktop Chrome at desktop and mobile viewport widths. The Leaflet 2 module example requires native ES modules. The Mapbox tab also requires WebGL.
 
 ## Quick start
 
@@ -261,11 +261,15 @@ Use Node.js 24.15 or later for development. Run these commands from the reposito
 ```sh
 npm ci
 npm test
+npm run size
 ```
 
-This rebuilds the browser script and runs the browser API, ES module and React tests locally. The React tests use jsdom and check server rendering, Strict Mode and cleanup. To run only the core tests against the existing files without installing dependencies, use `node --test`.
+Edit the [TypeScript core](./src/map-track-pos.src.ts) and [optional React hook](./src/react.ts). Both target ES2020. TypeScript is only needed for development.
 
-Edit [map-track-pos.src.js](./map-track-pos.src.js) and run `npm run build` to regenerate [map-track-pos.js](./map-track-pos.js). The [interactive demo](#interactive-demo) loads the generated browser script. `npm pack` also runs the build.
+- `npm run typecheck` checks the source without writing files.
+- `npm run build` generates the readable ES modules (`map-track-pos.src.js` and `react.js`), their declarations and the minified classic script (`map-track-pos.js`). The [demo](#interactive-demo) uses the classic script. `npm pack` rebuilds these files automatically.
+- `npm test` rebuilds and tests the classic script, ES modules and React hook locally. The React tests cover server rendering, Strict Mode and cleanup. Run `node --test` for just the core tests against the existing builds.
+- `npm run size` rebuilds and reports the size of the classic script in bytes and KiB, both uncompressed and compressed with gzip and Brotli. Actual transfer sizes depend on server settings.
 
 ## Known limitations
 
@@ -273,8 +277,10 @@ Edit [map-track-pos.src.js](./map-track-pos.src.js) and run `npm run build` to r
 
 ## Author
 
-Created by [Oleksii Kuznietsov (utilmind)](https://github.com/utilmind) in 2020 and used in multiple Leaflet and Mapbox GL JS projects.
+[Oleksii Kuznietsov (utilmind)](https://github.com/utilmind) started developing the module in 2019 and used it that year in pasfotocabine. In November 2020, he published it on GitHub as a reusable plugin for Leaflet and Mapbox GL JS.
+
+The [original ES5 implementation](https://github.com/utilmind/map-track-pos/blob/e3afafe55067a63d6d79e0f258add58cf088706b/map-track-pos.js) is available in the Git history for reference.
 
 ## License
 
-[MIT](./LICENSE) © 2020–2026 Oleksii Kuznietsov
+[MIT](./LICENSE) © 2019–2026 Oleksii Kuznietsov

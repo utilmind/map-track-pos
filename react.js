@@ -1,8 +1,6 @@
 'use client';
-
 import { useEffect } from 'react';
 import { bindViewport } from './map-track-pos.src.js';
-
 export function useMapTrackPos(map, options = {}) {
     const { storageKey, isCenterZoom, noHashline, restore } = options;
     useEffect(() => {

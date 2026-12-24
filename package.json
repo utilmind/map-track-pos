@@ -43,9 +43,11 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "node scripts/build.js",
+    "build": "tsc && node scripts/build.js",
     "test": "npm run build && node --test && node --test checks/react.js",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "size": "npm run build && node scripts/size.js"
   },
   "type": "module",
   "module": "./map-track-pos.src.js",
@@ -74,9 +76,11 @@
     }
   },
   "devDependencies": {
+    "@types/react": "19.3.4",
     "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "jsdom": "31.3.0"
+    "typescript": "5.9.3"
   }
 }

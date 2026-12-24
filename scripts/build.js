@@ -5,7 +5,7 @@ await build({
     outfile: 'map-track-pos.js',
     bundle: true,
     format: 'iife',
-    target: 'es2017',
+    target: 'es2020',
     minify: true,
     legalComments: 'inline'
 });

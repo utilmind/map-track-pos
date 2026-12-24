@@ -1,3 +1,7 @@
+/*!
+ * map-track-pos 1.1.0 | https://github.com/utilmind/map-track-pos
+ * Copyright (c) 2019-2026 Oleksii Kuznietsov | MIT License
+ */
 export interface ViewportOptions {
     /** Defaults to 'map-pos'. Use false to disable localStorage. */
     storageKey?: string | boolean;
@@ -8,35 +12,6 @@ export interface ViewportOptions {
     /** Set to false to leave the initial camera to the application. */
     restore?: boolean;
 }
-
-interface BaseMap {
-    getCenter(): { lat: number; lng: number };
-
-    getZoom(): number;
-
-    getBounds(): unknown;
-
-    getContainer(): { offsetWidth: number };
-
-    on(event: 'moveend', listener: () => void): unknown;
-
-    off(event: 'moveend', listener: () => void): unknown;
-
-    fitBounds: (...args: never[]) => unknown;
-}
-
-export type ViewportMap = BaseMap & (
-    { setView: (...args: never[]) => unknown } |
-    { getPitch(): number; getBearing(): number; jumpTo: (...args: never[]) => unknown }
-);
-
-/** Bind one map and return a cleanup function. Call on the client. */
-export function bindViewport(map: ViewportMap, options?: ViewportOptions): () => void;
-
-export function installLeaflet(namespace: { Map: unknown } | { LeafletMap: unknown }): void;
-
-export function installMapbox(namespace: { LngLatBounds: unknown }): void;
-
 export interface MapViewport {
     center?: [number, number];
     zoom?: number;
@@ -44,13 +19,64 @@ export interface MapViewport {
     bearing?: number;
     pitch?: number;
 }
-
 export interface MapViewportOptions {
     storageKey?: string | boolean;
     mode?: 'bounds' | 'center-zoom';
     syncHash?: boolean;
 }
-
-export function restoreMapViewport(defaultView: MapViewport, options?: MapViewportOptions): MapViewport;
-
-export function trackMapViewport(map: ViewportMap, options?: MapViewportOptions): void;
+type Point = [number, number];
+type Corners = [Point, Point];
+type LatLng = {
+    lat: number;
+    lng: number;
+};
+interface MapboxBounds {
+    toArray?(): number[][];
+    getSouthWest(): LatLng;
+    getNorthEast(): LatLng;
+}
+interface LeafletBounds {
+    getNorthWest(): LatLng;
+    getSouthEast(): LatLng;
+}
+interface BaseMap {
+    getCenter(): LatLng;
+    getZoom(): number;
+    getContainer(): {
+        offsetWidth: number;
+    };
+    on(event: 'moveend' | 'unload' | 'remove', listener: () => void): unknown;
+    off(event: 'moveend' | 'unload' | 'remove', listener: () => void): unknown;
+    fitBounds(bounds: Corners, options: {
+        animate: boolean;
+    }): unknown;
+}
+interface LeafletMap extends BaseMap {
+    getPitch?: never;
+    getBounds(): LeafletBounds;
+    setView(center: Point, zoom: number, options: {
+        animate: boolean;
+    }): unknown;
+}
+interface MapboxMap extends BaseMap {
+    getBounds(): MapboxBounds | Corners | null;
+    getPitch(): number;
+    getBearing(): number;
+    setPitch(value: number): unknown;
+    setBearing(value: number): unknown;
+    jumpTo(camera: MapViewport): unknown;
+}
+export type ViewportMap = LeafletMap | MapboxMap;
+type LeafletNamespace = {
+    Map: unknown;
+} | {
+    LeafletMap: unknown;
+};
+export declare function restoreMapViewport(defaultView: MapViewport, { mode, storageKey, syncHash }?: MapViewportOptions): MapViewport;
+export declare function trackMapViewport(map: ViewportMap, { mode, storageKey, syncHash }?: MapViewportOptions): void;
+export declare function installLeaflet(namespace: LeafletNamespace): void;
+export declare function installMapbox(namespace: {
+    LngLatBounds: unknown;
+}): void;
+export declare function bindViewport(map: ViewportMap, options?: ViewportOptions): () => void;
+export {};
