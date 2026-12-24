@@ -4,7 +4,8 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-const source = readFileSync(join(__dirname, '..', 'map-track-pos.js'), 'utf8');
+const file = process.env.TEST_MINIFIED === '1' ? 'map-track-pos.min.js' : 'map-track-pos.js';
+const source = readFileSync(join(__dirname, '..', file), 'utf8');
 
 function browser(hash = '', version = 1) {
     const storage = new Map();
@@ -184,4 +185,38 @@ test('legacy camera strings with optional tags and scientific notation round-tri
 test('Mapbox ignores malformed input instead of moving the camera', () => {
     const { api } = browser();
     api.applyViewport({ easeTo: assert.fail, fitBounds: assert.fail }, '1,2,');
+});
+
+test('legacy Leaflet arguments retain zoom, storageName and restoration status', () => {
+    const { map, storage } = browser();
+    assert.equal(map.isViewportRestored, false);
+    map.restoreViewport([50, 30], 12, { storageName: 'old-map' });
+    assert.equal(map.zoom, 12);
+    assert.match(storage.get('old-map'), /^50,30,12z\|/);
+    assert.equal(storage.has('map-pos'), false);
+
+    const legacy = browser();
+    legacy.storage.set('old-map', '41,12,9z');
+    legacy.map.restoreViewport([50, 30], 12, { storageName: 'old-map' });
+    assert.equal(legacy.map.isViewportRestored, 'storage');
+    assert.equal(legacy.map.zoom, 9);
+});
+
+test('legacy two-argument calls and explicit storageKey overrides', () => {
+    const { map } = browser();
+    map.restoreViewport([1, 2], 7);
+    assert.equal(map.zoom, 7);
+    const current = browser();
+    current.map.restoreViewport([5, 6, 8], { storageKey: false, storageName: 'ignored' });
+    assert.equal(current.storage.size, 0);
+});
+
+test('Mapbox applies bounds immediately with the saved orientation by default', () => {
+    const { api } = browser();
+    let camera;
+    const map = { fitBounds(bounds, options) { camera = options; } };
+    api.applyViewport(map, '50,30x49,29,25b,35p');
+    assert.equal(camera.animate, false);
+    assert.equal(camera.bearing, 25);
+    assert.equal(camera.pitch, 35);
 });
