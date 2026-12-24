@@ -1,5 +1,5 @@
 /*
- * map-track-pos 1.0, A set of functions to store and restore the last viewed position or viewport into browser's localStorage.
+ * map-track-pos 1.0.0, A set of functions to store and restore the last viewed position or viewport into browser's localStorage.
  * (c) 2019-2024 https://github.com/utilmind
  */
 
