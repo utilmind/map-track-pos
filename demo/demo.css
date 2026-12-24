@@ -88,3 +88,8 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     .stage { height: 53svh }
     footer { gap: 3px }
 }
+
+article { margin: 32px 0 12px; border-top: 1px solid #d7e1df; padding-top: 22px }
+article h2 { margin: 0; font-size: 20px; letter-spacing: -.025em }
+article p { max-width: 78ch; margin: 10px 0; font-size: 15px; color: #40585b }
+article a { color: #006955; font-weight: 600 }

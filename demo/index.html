@@ -4,7 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
-    <title>map-track-pos · Leaflet and Mapbox GL JS demo</title>
+    <title>map-track-pos — Share and restore Leaflet and Mapbox GL JS views</title>
+    <meta name="description" content="Try map-track-pos with Leaflet 2, Leaflet 1 and Mapbox GL JS. Share the center and zoom or save map bounds in the URL to fit the same area on another screen.">
+    <link rel="canonical" href="https://map-track-pos.utilmind.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="map-track-pos — Share and restore map views">
+    <meta property="og:description" content="Try Leaflet 2, Leaflet 1 and Mapbox GL JS. Share a fixed zoom level or fit the same area on different screens with a single link.">
+    <meta property="og:url" content="https://map-track-pos.utilmind.com/">
+    <meta property="og:image" content="https://map-track-pos.utilmind.com/preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="map-track-pos showing Kyiv in Leaflet 2 with the center and zoom in the URL hash">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" id="css-leaflet2" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
     <link rel="stylesheet" id="css-leaflet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.css">
@@ -49,6 +60,12 @@
         <span id="hint">Pan or zoom, then switch tabs to compare the same location.</span>
         <span>Leaflet zoom 12 = Mapbox zoom 11</span>
     </footer>
+    <article>
+        <h2>Share a map view with a link</h2>
+        <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1 and Mapbox GL JS to compare the same location.</p>
+        <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
+        <p>The demo uses the URL alone. In your own app, map-track-pos can also remember the last view in <code>localStorage</code> and keep search filters in the same link. <a href="https://github.com/utilmind/map-track-pos#quick-start">Add map-track-pos to your map ↗</a></p>
+    </article>
 </main>
 </body>
 </html>
