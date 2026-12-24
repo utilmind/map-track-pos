@@ -9,6 +9,24 @@ const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 const home = { lat: 50.4501, lng: 30.5234, zoom: 12 };
 let leaflet, mapbox, active;
 let view = home;
+const formats = document.querySelectorAll('input[name="format"]');
+let isCenterZoom = !location.hash.split('&', 1)[0].includes('x');
+let publishing = false;
+
+function updateFormat() {
+    formats[0].checked = isCenterZoom;
+    formats[1].checked = !isCenterZoom;
+    document.querySelector('#hint').textContent = isCenterZoom
+        ? 'Reopen the link to restore the same center and zoom.'
+        : 'Open the link on a different screen to fit the saved area.';
+}
+
+formats.forEach(input => input.onchange = () => {
+    isCenterZoom = input.value === 'center';
+    updateFormat();
+    publish();
+});
+updateFormat();
 
 // Use Leaflet's 256 px world at zoom zero as the common scale.
 // Mapbox GL starts at 512 px, so its equivalent zoom is one less.
@@ -18,23 +36,48 @@ function readView() {
     return { lat, lng, zoom: map.getZoom() + (map === mapbox ? 1 : 0) };
 }
 
-function showHash() {
-    hashField.value = location.hash;
-}
-
-function saveMapbox() {
-    if (active !== 'mapbox') return;
-    mapboxgl.trackViewport(mapbox, true, false);
-    showHash();
+// The plugin's automatic Leaflet handler captures its mode on initialization.
+// Serialize on moveend instead so the format can change at runtime.
+function publish() {
+    if (!active || publishing) return;
+    // Measuring straight bounds in Mapbox can itself trigger moveend.
+    publishing = true;
+    try {
+        const info = active === 'leaflet'
+            ? leaflet.getViewportInfo(!isCenterZoom)
+            : mapboxgl.getViewportInfo(mapbox, isCenterZoom ? 0 : -1);
+        const serialized = info.toString(isCenterZoom);
+        if (!serialized) return;
+        const url = new URL(location.href);
+        url.searchParams.set('engine', active);
+        const suffix = url.hash.indexOf('&');
+        url.hash = serialized + (suffix < 0 ? '' : url.hash.slice(suffix));
+        if (url.href !== location.href) history.replaceState(history.state, '', url);
+        hashField.value = location.hash;
+    } finally {
+        publishing = false;
+    }
 }
 
 function openLeaflet(initial) {
     if (!leaflet) {
         leaflet = L.map('leaflet-map', { zoomSnap: 0, minZoom: 1, maxZoom: 19 });
         L.tileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet);
-        leaflet.restoreViewport(home, { storageKey: false, animate: false });
+        if (initial) {
+            // The shared restore helper's last argument selects Leaflet coordinate order.
+            const start = mapboxgl.restoreViewport(home, isCenterZoom, false, false, true);
+            if (start.bounds) {
+                leaflet.fitBounds(start.bounds, { animate: false });
+                // Leaflet rounds its pixel origin. Keep both corners inside the map.
+                if (!leaflet.getBounds().contains(start.bounds)) {
+                    leaflet.fitBounds(start.bounds, { padding: [1, 1], animate: false });
+                }
+            } else {
+                leaflet.setView([start.lat, start.lng], start.zoom);
+            }
+        }
         leaflet.on('moveend', () => {
-            if (active === 'leaflet') showHash();
+            if (active === 'leaflet') publish();
         });
     }
     if (!initial) {
@@ -47,7 +90,7 @@ function openLeaflet(initial) {
 function openMapbox(initial) {
     const camera = { center: [view.lng, view.lat], zoom: view.zoom - 1 };
     if (!mapbox) {
-        const start = initial ? mapboxgl.restoreViewport(camera, true, false) : camera;
+        const start = initial ? mapboxgl.restoreViewport(camera, isCenterZoom, false) : camera;
         mapbox = new mapboxgl.Map({
             container: 'mapbox-map',
             style: {
@@ -57,15 +100,19 @@ function openMapbox(initial) {
             },
             minZoom: 0,
             maxZoom: 18,
-            ...start
+            ...(start.bounds ? camera : start)
         });
         mapbox.addControl(new mapboxgl.NavigationControl());
-        mapbox.on('moveend', saveMapbox);
-        window.addEventListener('beforeunload', saveMapbox);
+        if (start.bounds) {
+            mapbox.fitBounds(start.bounds, { animate: false });
+            mapbox.jumpTo({ bearing: start.bearing, pitch: start.pitch });
+        }
+        mapbox.on('moveend', () => {
+            if (active === 'mapbox') publish();
+        });
     }
     mapbox.resize();
     if (!initial) mapbox.jumpTo(camera);
-    saveMapbox();
 }
 
 function activate(engine, initial = false) {
@@ -76,8 +123,6 @@ function activate(engine, initial = false) {
         view = readView();
     }
     active = engine;
-    // Hide the old container before resizing the new one. The Leaflet plugin
-    // ignores zero-width containers, including on delayed moveend and unload.
     tabs.forEach((tab, index) => {
         const selected = tab.id === engine;
         panels[index].hidden = !selected;
@@ -97,15 +142,13 @@ function activate(engine, initial = false) {
         return;
     }
 
-    // A returning map may still have its last view cached. Publish it even
-    // when the plugin correctly skips a duplicate moveend for that map.
-    const info = engine === 'leaflet' ? leaflet.getViewportInfo() : mapboxgl.getViewportInfo(mapbox);
-    const url = new URL(location.href);
-    url.searchParams.set('engine', engine);
-    const suffix = url.hash.indexOf('&');
-    url.hash = info.toString() + (suffix < 0 ? '' : url.hash.slice(suffix));
-    history.replaceState(history.state, '', url);
-    showHash();
+    // Fitting a different aspect ratio reveals extra ground. Keep the original
+    // bounds link until the user actually changes the view.
+    if (initial && !isCenterZoom && mapboxgl.getViewportInfo(location.hash, engine === 'leaflet')?.bounds) {
+        hashField.value = location.hash;
+    } else {
+        publish();
+    }
 }
 
 tabs.forEach((tab, index) => {
@@ -137,4 +180,10 @@ copy.onclick = async () => {
     timer = setTimeout(() => { copy.textContent = 'Copy link'; }, 1600);
 };
 
-activate(new URL(location.href).searchParams.get('engine') === 'mapbox' ? 'mapbox' : 'leaflet', true);
+if (location.protocol === 'file:') {
+    errorBox.textContent = 'Open this demo through a web server (HTTP or HTTPS). OpenStreetMap tiles may be blocked for local files.';
+    errorBox.hidden = false;
+    document.querySelectorAll('button, input').forEach(control => control.disabled = true);
+} else {
+    activate(new URL(location.href).searchParams.get('engine') === 'mapbox' ? 'mapbox' : 'leaflet', true);
+}

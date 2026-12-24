@@ -26,6 +26,10 @@
             <button role="tab" id="leaflet" aria-controls="leaflet-map" aria-selected="true">Leaflet 1</button>
             <button role="tab" id="mapbox" aria-controls="mapbox-map" aria-selected="false" tabindex="-1">Mapbox GL JS</button>
         </div>
+        <div class="modes" role="radiogroup" aria-label="URL format">
+            <label><input type="radio" name="format" value="center" checked>Center + zoom</label>
+            <label><input type="radio" name="format" value="bounds">Bounds</label>
+        </div>
         <button id="reset">↺ Reset view</button>
     </div>
     <section>
@@ -36,12 +40,12 @@
             <noscript>Enable JavaScript to view the maps.</noscript>
         </div>
         <div class="readout">
-            <div><label for="hash">URL hash</label><input id="hash" readonly spellcheck="false"></div>
+            <div><label for="hash">URL hash</label><output id="hash"></output></div>
             <button id="copy" aria-live="polite">Copy link</button>
         </div>
     </section>
     <footer>
-        <span>Pan or zoom, then switch tabs to compare the same location.</span>
+        <span id="hint">Pan or zoom, then switch tabs to compare the same location.</span>
         <span>Leaflet zoom 12 = Mapbox zoom 11</span>
     </footer>
 </main>

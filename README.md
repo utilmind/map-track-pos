@@ -16,6 +16,8 @@ Open [the demo](./demo/index.html) through a local web server. From the reposito
 
 Pan the map, switch between Leaflet 1 and Mapbox GL JS, then copy the link. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
 
+Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the saved area on a different screen. The demo detects the format from the first hash segment when you open a link. Switching formats updates the URL without moving the map.
+
 Both tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep the `demo/` directory next to `map-track-pos.js`.
 
 ## Quick start
