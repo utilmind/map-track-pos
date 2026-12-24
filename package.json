@@ -1,0 +1,90 @@
+{
+  "name": "map-track-pos",
+  "version": "1.1.0",
+  "description": "Save, restore and share Leaflet and Mapbox GL JS views using the URL hash and localStorage.",
+  "keywords": [
+    "leaflet",
+    "leaflet-plugin",
+    "leaflet2",
+    "mapbox",
+    "mapbox-gl",
+    "map-viewport",
+    "permalink",
+    "url-hash",
+    "localstorage",
+    "react",
+    "react-leaflet"
+  ],
+  "homepage": "https://map-track-pos.utilmind.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/utilmind/map-track-pos.git"
+  },
+  "bugs": {
+    "url": "https://github.com/utilmind/map-track-pos/issues"
+  },
+  "author": {
+    "name": "Oleksii Kuznietsov",
+    "url": "https://github.com/utilmind"
+  },
+  "license": "MIT",
+  "main": "./dist/map-track-pos.src.js",
+  "unpkg": "./dist/map-track-pos.js",
+  "jsdelivr": "./dist/map-track-pos.js",
+  "sideEffects": [
+    "./dist/map-track-pos.js"
+  ],
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "npm run build && node --test && node --test checks/leaflet.js checks/react.js checks/package.js",
+    "typecheck": "tsc --noEmit",
+    "size": "npm run build && node scripts/size.js",
+    "prepublishOnly": "npm test",
+    "pack:release": "npm run prepublishOnly && npm pack ./dist"
+  },
+  "type": "module",
+  "module": "./dist/map-track-pos.src.js",
+  "types": "./dist/map-track-pos.src.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/map-track-pos.src.d.ts",
+      "import": "./dist/map-track-pos.src.js",
+      "default": "./dist/map-track-pos.src.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "default": "./dist/react.js"
+    },
+    "./map-track-pos.js": "./dist/map-track-pos.js",
+    "./map-track-pos.src.js": "./dist/map-track-pos.src.js",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "leaflet": "^1.9.0 || ^2.0.0-beta.1",
+    "react": ">=16.8.0"
+  },
+  "peerDependenciesMeta": {
+    "leaflet": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "leaflet": "2.0.0-beta.6",
+    "leaflet-v1": "npm:leaflet@1.9.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  },
+  "private": true
+}

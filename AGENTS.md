@@ -1,0 +1,26 @@
+## Code Style and Readability
+
+- Leave one blank line between adjacent functions and methods, and between a function and a neighboring type, interface or other top-level declaration. Keep documentation comments attached to the declaration they describe.
+- Match the style and readability of the surrounding code. Do not compress code to minimize line count.
+- Always use braces for `if`, `else`, `for`, `for...of`, `while`, and `do`, including single-statement bodies.
+- Prefer explicit, readable control flow over dense one-line expressions and conditional object spreads.
+- Separate distinct logical phases with blank lines.
+- Write concise English comments for non-obvious decisions, especially coordinate order, URL and storage precedence, and event cleanup.
+- Prefer direct optional properties over conditional object-spread plumbing unless property presence itself has semantic meaning.
+- When the same non-trivial condition or derived value is needed more than once, compute it once in a clearly named constant and reuse it instead of repeating the expression.
+- Reuse shared helpers and types when the same transformation appears more than once.
+- Before finishing a non-trivial code change, review the final diff for readability, scope creep, duplicated logic, stale diagnostics, and temporary implementation artifacts.
+
+## Build and compatibility
+
+- Keep four-space indentation, single quotes and semicolons in TypeScript and JavaScript. Limit formatting changes to the code being edited.
+- Edit `src/map-track-pos.ts`, `src/browser.ts` and `src/react.ts`. Keep strict type checking and target ES2020. Prefer erasable types, interfaces and type-only imports. Avoid enums, decorators and other constructs that add runtime code.
+- Share the viewport logic across Leaflet and Mapbox. Keep the core free of runtime dependencies, keep React optional and preserve both native ES module imports and classic script usage.
+- Run `npm run build` to generate the distributable package in `dist/`. Never edit, format or commit generated files. Keep the repository root private.
+- Use `npm run pack:release` to run the test suite and package `dist/`. Verify that the archive contains `package/map-track-pos.js` at the package root to preserve CDN URLs.
+- Keep the public APIs, README examples and changelog in sync.
+
+## Local checks
+
+- Run `npm test` after code changes. It type-checks, rebuilds and runs the classic script, ES module and React tests.
+- Run `npm run size` after changing the core or the build. Compare with the previous build and investigate unexpected growth. Aim for at most 8 KiB minified, 3.5 KiB gzip and 3 KiB Brotli. These are review targets, not hard limits. Preserve source readability and correctness.

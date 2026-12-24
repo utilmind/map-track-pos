@@ -1,0 +1,27 @@
+{
+    "compilerOptions": {
+        "target": "ES2020",
+        "module": "ES2020",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "verbatimModuleSyntax": true,
+        "declaration": true,
+        "noEmit": true,
+        "noEmitOnError": true,
+        "rootDir": "src",
+        "outDir": "dist",
+        "newLine": "lf",
+        "erasableSyntaxOnly": true,
+        "paths": {
+            "map-track-pos": [
+                "./src/map-track-pos.ts"
+            ]
+        }
+    },
+    "include": [
+        "src/**/*.ts"
+    ],
+    "exclude": [
+        "node_modules"
+    ]
+}
