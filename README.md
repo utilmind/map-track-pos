@@ -29,11 +29,48 @@ All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3
 
 ## Requirements
 
-Use one of the map libraries listed above. The plugin has no other runtime dependencies. The demo was tested in desktop Chrome at desktop and mobile viewport widths. The Leaflet 2 module example requires native ES modules. The Mapbox tab also requires WebGL.
+Use one of the map libraries listed above. The core has no other runtime dependencies. React is optional. The demo was tested in desktop Chrome at desktop and mobile viewport widths. The Leaflet 2 module example requires native ES modules. The Mapbox tab also requires WebGL.
 
 ## Quick start
 
-Copy [map-track-pos.js](./map-track-pos.js) or [map-track-pos.min.js](./map-track-pos.min.js) into your project. Use the matching filename in the script tag. For classic scripts, load your map library and its CSS first. The plugin automatically registers with both `window.L` and `window.mapboxgl` when available. For ES modules, register Leaflet explicitly as shown below.
+### ES modules
+
+Use the package import in a bundled application. To try an unpublished checkout, run `npm ci` and `npm pack` in the repository, then run `npm install /path/to/map-track-pos-1.1.0.tgz` in your app. In a browser without a bundler, import from `./map-track-pos.src.js` in a module script instead.
+
+```js
+import { bindViewport } from 'map-track-pos';
+
+// Pass an existing Leaflet or Mapbox GL JS map with an initial view.
+const dispose = bindViewport(map, { storageKey: 'city-map' });
+
+// When the app stops using this map:
+dispose();
+```
+
+`bindViewport` restores a saved view if available and saves changes on `moveend` and `beforeunload`. It accepts `storageKey`, `isCenterZoom` and `noHashline` as described in [Configuration](#configuration). Pass `restore: false` to keep the current camera on attachment. Call the returned function to stop tracking. Removing the map also detaches the listeners.
+
+Importing the module does not access the DOM or change global objects. Call `bindViewport` on the client. Use only one tracker per map. If you prefer the classic API, import `installLeaflet` and call `installLeaflet(Leaflet)` with the Leaflet namespace, or call `installMapbox(mapboxgl)` with the mutable Mapbox default export. The TypeScript declarations cover the exported functions and hook, without augmenting third-party types.
+
+### React
+
+The optional `map-track-pos/react` entry requires React 16.8 or later. The core package has no React dependency. Pass the actual map instance as a prop or state value. A null map is fine while it loads.
+
+```jsx
+'use client';
+
+import { useMapTrackPos } from 'map-track-pos/react';
+
+export function ViewportTracker({ map }) {
+    useMapTrackPos(map, { storageKey: 'city-map' });
+    return null;
+}
+```
+
+In a React Leaflet child, obtain the map with `useMap()`. For Mapbox, supply the native Mapbox GL JS instance. The hook attaches in an effect and cleans up when the map or options change or the component unmounts. To let a controlled map own its initial position, set `restore: false`. The hook does not create or remove the map.
+
+### Classic scripts
+
+Load your map library and its CSS first, then load [map-track-pos.js](./map-track-pos.js). This minified build registers with both `window.L` and `window.mapboxgl` when available. It also exposes `window.MapTrackPos`. Replace any old `map-track-pos.min.js` script URL with `map-track-pos.js`.
 
 ```html
 <div id="map" style="height: 400px"></div>
@@ -204,22 +241,16 @@ For either engine, call `getViewportInfo(map).toString()` on the Mapbox helper o
 
 ## Local tests
 
-Run the following command from the repository root with Node.js 20 or later.
+Use Node.js 24.15 or later for development. Run these commands from the repository root.
 
 ```sh
-node --test
+npm ci
+npm test
 ```
 
-The tests use Node's built-in test runner and small stand-ins for the browser and map APIs. No install, network access or API token is required. For a rendering check, run the [interactive demo](#interactive-demo) in a browser.
+This rebuilds the browser script and runs the browser API, ES module and React tests locally. The React tests use jsdom and check server rendering, Strict Mode and cleanup. To run only the core tests against the existing files without installing dependencies, use `node --test`.
 
-To test the minified build in PowerShell, run the following commands from the same directory.
-
-```powershell
-$env:TEST_MINIFIED = '1'
-try { node --test } finally { Remove-Item Env:TEST_MINIFIED }
-```
-
-To regenerate the minified file with Terser 5.44.1, run `terser map-track-pos.js --compress --mangle --comments some -o map-track-pos.min.js`.
+Edit [map-track-pos.src.js](./map-track-pos.src.js) and run `npm run build` to regenerate [map-track-pos.js](./map-track-pos.js). The [interactive demo](#interactive-demo) loads the generated browser script. `npm pack` also runs the build.
 
 ## Known limitations
 

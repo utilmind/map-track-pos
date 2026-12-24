@@ -11,7 +11,9 @@
     "map-viewport",
     "permalink",
     "url-hash",
-    "localstorage"
+    "localstorage",
+    "react",
+    "react-leaflet"
   ],
   "homepage": "https://map-track-pos.utilmind.com/",
   "repository": {
@@ -26,17 +28,55 @@
     "url": "https://github.com/utilmind"
   },
   "license": "MIT",
-  "main": "./map-track-pos.js",
-  "browser": "./map-track-pos.js",
-  "unpkg": "./map-track-pos.min.js",
-  "jsdelivr": "./map-track-pos.min.js",
-  "sideEffects": true,
+  "main": "./map-track-pos.src.js",
+  "unpkg": "./map-track-pos.js",
+  "jsdelivr": "./map-track-pos.js",
+  "sideEffects": [
+    "./map-track-pos.js"
+  ],
   "files": [
+    "map-track-pos.src.js",
     "map-track-pos.js",
-    "map-track-pos.min.js",
+    "map-track-pos.src.d.ts",
+    "react.js",
+    "react.d.ts",
     "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node --test"
+    "build": "node scripts/build.js",
+    "test": "npm run build && node --test && node --test checks/react.js",
+    "prepack": "npm run build"
+  },
+  "type": "module",
+  "module": "./map-track-pos.src.js",
+  "types": "./map-track-pos.src.d.ts",
+  "exports": {
+    ".": {
+      "types": "./map-track-pos.src.d.ts",
+      "import": "./map-track-pos.src.js",
+      "default": "./map-track-pos.src.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "import": "./react.js",
+      "default": "./react.js"
+    },
+    "./map-track-pos.js": "./map-track-pos.js",
+    "./map-track-pos.src.js": "./map-track-pos.src.js",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "jsdom": "31.3.0"
   }
 }

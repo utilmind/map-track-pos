@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-const file = process.env.TEST_MINIFIED === '1' ? 'map-track-pos.min.js' : 'map-track-pos.js';
+const file = 'map-track-pos.js';
 const source = readFileSync(join(__dirname, '..', file), 'utf8');
 
 function browser(hash = '', version = 1) {
