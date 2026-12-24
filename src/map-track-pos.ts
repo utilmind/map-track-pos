@@ -196,6 +196,7 @@ function updateHash(hash: string | undefined, noHashline?: boolean) {
         if ('#' + hash === window.location.hash) {
             return;
         }
+
         const { origin = '', pathname, search } = window.location;
         window.history.replaceState(window.history.state, '', origin + pathname + search + '#' + hash);
     }
@@ -241,6 +242,7 @@ function parseNumber(value: string) {
     if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) {
         return NaN;
     }
+
     const n = Number(value);
     return isFinite(n) ? n : NaN;
 }
@@ -250,6 +252,7 @@ function parseLongitude(value: string, manual?: boolean) {
     if (manual && Math.abs(raw) > 180) {
         return ((raw + 180) % 360 + 360) % 360 - 180;
     }
+
     const lng = raw % 360;
     if (lng > 180) {
         return lng - 360;
@@ -257,6 +260,7 @@ function parseLongitude(value: string, manual?: boolean) {
     if (lng < -180) {
         return lng + 360;
     }
+
     return lng === 0 ? 0 : lng;
 }
 
