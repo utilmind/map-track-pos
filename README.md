@@ -51,6 +51,21 @@ dispose();
 
 Importing the module does not access the DOM or change global objects. Call `bindViewport` on the client. Use only one tracker per map. If you prefer the classic API, import `installLeaflet` and call `installLeaflet(Leaflet)` with the Leaflet namespace, or call `installMapbox(mapboxgl)` with the mutable Mapbox default export. The TypeScript declarations cover the exported functions and hook, without augmenting third-party types.
 
+### Mapbox GL JS with an existing map lifecycle
+
+If your app needs the initial camera before the first frame, read it before constructing the map. Save from the app's existing move handler instead of adding a second tracker.
+
+```js
+import { restoreMapViewport, trackMapViewport } from 'map-track-pos';
+
+const options = { storageKey: 'city-map', mode: 'bounds', syncHash: true };
+const camera = restoreMapViewport({ center: [30.52, 50.45], zoom: 12 }, options);
+const map = new mapboxgl.Map({ container: 'map', style, ...camera });
+map.on('moveend', () => trackMapViewport(map, options));
+```
+
+These functions use Mapbox coordinate order. Choose `'bounds'` or `'center-zoom'` (default). Set `syncHash: false` for storage only. If the preferred source is malformed, this API tries the other enabled source before using the default camera. It registers no listeners.
+
 ### React
 
 The optional `map-track-pos/react` entry requires React 16.8 or later. The core package has no React dependency. Pass the actual map instance as a prop or state value. A null map is fine while it loads.

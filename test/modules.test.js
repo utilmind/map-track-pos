@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { bindViewport, installLeaflet, installMapbox } from 'map-track-pos';
+import { bindViewport, installLeaflet, installMapbox, restoreMapViewport, trackMapViewport } from 'map-track-pos';
 
 test('ES module imports without browser globals or automatic registration', () => {
     assert.equal(typeof window, 'undefined');
@@ -38,4 +38,22 @@ test('bindViewport restores Mapbox bounds without a global library and cleans up
     assert.equal(map.listenerCount('moveend'), 0);
     assert.equal(events.listenerCount('beforeunload'), 0);
     dispose();
+});
+
+test('manual Mapbox restoration falls back to the other valid source and preserves filters', t => {
+    const defaults = { center: [0, 1], zoom: 5 };
+    assert.deepEqual(restoreMapViewport(defaults), defaults);
+    const location = new URL('https://example.org/?q=1#1,540,3z,5p,10b&filter=yes');
+    let stored = 'bad|' + Date.now();
+    globalThis.window = {
+        location, localStorage: { getItem: () => stored },
+        history: { replaceState: (_, __, url) => { location.href = url; } }
+    };
+    t.after(() => { delete globalThis.window; });
+    assert.deepEqual(restoreMapViewport(defaults), { center: [-180, 1], zoom: 3, pitch: 5, bearing: 10 });
+    location.hash = '#invalid&filter=yes';
+    stored = '50,30x48,28|1';
+    assert.deepEqual(restoreMapViewport(defaults).bounds, [[28, 48], [30, 50]]);
+    assert.equal(location.hash, '#50,30x48,28&filter=yes');
+    trackMapViewport({ getContainer: () => null });
 });

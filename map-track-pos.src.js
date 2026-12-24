@@ -11,7 +11,7 @@ const storagePriorityMs = 5000;
 
 // Hidden map tabs must not overwrite the visible map's position.
 function isVisible(el) {
-    return 0 < el.offsetWidth;
+    return !!el && el.offsetWidth > 0;
 }
 
 function updateHash(hash, noHashline) {
@@ -25,32 +25,40 @@ function updateHash(hash, noHashline) {
         }
 
         // Keep router state and avoid adding a history entry for every move.
-        const { origin, pathname, search } = window.location;
+        if ('#' + hash === window.location.hash) return;
+        const { origin = '', pathname, search } = window.location;
         window.history.replaceState(window.history.state, '', origin + pathname + search + '#' + hash);
     }
 }
 
-// Measure Mapbox bounds without rotation or tilt.
+const measuring = new WeakSet();
+
+// Camera changes can synchronously emit moveend. Ignore those nested saves.
 function getStraightBounds(map) {
-    var saveBearing = map.getBearing(),
-        savePitch = map.getPitch(),
-        isTilt = 0 !== saveBearing || 0 !== savePitch,
-        resultBounds;
-
-    if (isTilt) {
-        // Changing the camera can fire moveend recursively.
-        map._busyStraightBounds = 1;
-        map.setBearing(0)
-            .setPitch(0);
+    const bearing = map.getBearing();
+    const pitch = map.getPitch();
+    if (!bearing && !pitch) return map.getBounds();
+    measuring.add(map);
+    try {
+        map.setBearing(0);
+        map.setPitch(0);
+        return map.getBounds();
+    } finally {
+        try {
+            map.setBearing(bearing);
+            map.setPitch(pitch);
+        } finally {
+            measuring.delete(map);
+        }
     }
-    resultBounds = map.getBounds();
-    if (isTilt) {
-        map.setBearing(saveBearing)
-            .setPitch(savePitch);
-        map._busyStraightBounds = 0;
-    }
+}
 
-    return resultBounds;
+function boundsArray(bounds) {
+    if (Array.isArray(bounds)) return bounds;
+    if (bounds.toArray) return bounds.toArray();
+    const sw = bounds.getSouthWest();
+    const ne = bounds.getNorthEast();
+    return [[sw.lng, sw.lat], [ne.lng, ne.lat]];
 }
 
 function parseNumber(value) {
@@ -59,28 +67,40 @@ function parseNumber(value) {
     return isFinite(n) ? n : NaN;
 }
 
-function parseLongitude(value) {
-    var lng = parseNumber(value) % 360;
+function parseLongitude(value, manual) {
+    const raw = parseNumber(value);
+    if (manual && Math.abs(raw) > 180) return ((raw + 180) % 360 + 360) % 360 - 180;
+    var lng = raw % 360;
     if (lng > 180) return lng - 360;
     if (lng < -180) return lng + 360;
     return lng === 0 ? 0 : lng;
 }
 
 // Read the first hash segment. Each coordinate pair is latitude first.
-function parseViewport(hash, leaflet, Bounds) {
+function parseViewport(hash, leaflet, Bounds, manual) {
     if (hashDelimiter) hash = hash.split(hashDelimiter, 1)[0];
     var parts = hash.replace(/^#/, '').replace(/%2C/gi, ',').split(','),
         lat = parseNumber(parts[0]),
         lng, zoom, south, oppositeLng, bounds, view,
-        bearing = 0, pitch = 0, i = 3;
+        bearing = 0, pitch = 0;
 
     if (parts.length < 3 || !isFinite(lat) || Math.abs(lat) > 86) return false;
-    if (parts[i] && /b$/i.test(parts[i])) bearing = parseNumber(parts[i++].slice(0, -1));
-    if (parts[i] && /p$/i.test(parts[i])) pitch = parseNumber(parts[i++].slice(0, -1));
-    if (i !== parts.length || !isFinite(bearing) || !isFinite(pitch)) return false;
+    // The manual Mapbox API accepts older links with pitch before bearing.
+    let lastTag = '';
+    for (let i = 3; i < parts.length; i++) {
+        const token = parts[i].trim();
+        const tag = token.slice(-1).toLowerCase();
+        const value = parseNumber(token.slice(0, -1).trim());
+        if (!isFinite(value)) return false;
+        if (!manual && (lastTag === 'p' || lastTag === tag)) return false;
+        if (tag === 'b') bearing = value;
+        else if (tag === 'p') pitch = value;
+        else return false;
+        lastTag = tag;
+    }
 
     var pair = parts[1].split('x');
-    lng = parseLongitude(pair[0]);
+    lng = parseLongitude(pair[0], manual);
     if (!isFinite(lng)) return false;
     if (pair.length === 1) {
         if (!/z$/i.test(parts[2])) return false;
@@ -90,7 +110,7 @@ function parseViewport(hash, leaflet, Bounds) {
     } else {
         if (pair.length !== 2) return false;
         south = parseNumber(pair[1]);
-        oppositeLng = parseLongitude(parts[2]);
+        oppositeLng = parseLongitude(parts[2], manual);
         if (!isFinite(south) || Math.abs(south) > 86 || !isFinite(oppositeLng)) return false;
         // Leaflet uses NW/SE in the hash. Mapbox uses NE/SW and expects [lng, lat].
         if (leaflet) {
@@ -112,7 +132,7 @@ function parseViewport(hash, leaflet, Bounds) {
 
 // For a map, pass true for bounds or -1 for unrotated Mapbox bounds.
 // For a hash string, the second argument selects Leaflet coordinate order.
-function getViewportInfo(map, needBounds, Bounds) {
+function getViewportInfo(map, needBounds, Bounds, manual) {
     var rslt, isLeaflet,
         bounds,
         boundsArr,
@@ -120,7 +140,7 @@ function getViewportInfo(map, needBounds, Bounds) {
 
     if (isRecover) {
         isLeaflet = needBounds;
-        rslt = parseViewport(map, isLeaflet, Bounds);
+        rslt = parseViewport(map, isLeaflet, Bounds, manual);
         if (!rslt) return false;
         bounds = rslt.bounds;
         needBounds = !!bounds;
@@ -161,7 +181,8 @@ function getViewportInfo(map, needBounds, Bounds) {
 
     if (!isLeaflet && needBounds) {
         // Mapbox returns [southwest, northeast], each in longitude-first order.
-        boundsArr = Array.isArray(bounds) ? bounds : bounds.toArray();
+        if (!bounds) return false;
+        boundsArr = boundsArray(bounds);
         rslt.latSW = boundsArr[0][1];
         rslt.lngSW = boundsArr[0][0];
         rslt.latNE = boundsArr[1][1];
@@ -170,7 +191,8 @@ function getViewportInfo(map, needBounds, Bounds) {
         if (isRecover || 0 > needBounds) {
             if (!isRecover && (0 !== rslt.bearing || 0 !== rslt.pitch)) {
                 bounds = getStraightBounds(map);
-                boundsArr = bounds.toArray();
+                if (!bounds) return false;
+                boundsArr = boundsArray(bounds);
             }
 
             rslt.straightBounds = bounds;
@@ -208,7 +230,7 @@ function selectStorageKey(storageKey) {
 
 // Call once per moveend. Skip hidden maps and temporary camera changes.
 function trackViewport(map, isCenterZoom, storageKey, noHashline, state = map) {
-    if (!map._busyStraightBounds
+    if (!measuring.has(map)
             && isVisible(map.getContainer())) {
 
         if (undefined === isCenterZoom) {
@@ -216,7 +238,8 @@ function trackViewport(map, isCenterZoom, storageKey, noHashline, state = map) {
         }
 
         var vi = getViewportInfo(map, isCenterZoom ? 0 : -1),
-            vis = vi.toString(isCenterZoom);
+            vis = vi && vi.toString(isCenterZoom);
+        if (!vis) return;
 
         if (vis !== state._lastVStr) {
             updateHash(vis, noHashline);
@@ -224,7 +247,7 @@ function trackViewport(map, isCenterZoom, storageKey, noHashline, state = map) {
             if (undefined === storageKey || storageKey) {
                 try {
                     // The timestamp lets a recent save take precedence during a reload.
-                    window.localStorage.setItem(selectStorageKey(storageKey), vis + '|' + new Date().getTime());
+                    window.localStorage.setItem(selectStorageKey(storageKey), vis + '|' + Date.now());
                 }catch(err) {
                     // Storage may be blocked or full. URL tracking still works.
                 }
@@ -238,40 +261,55 @@ function trackViewport(map, isCenterZoom, storageKey, noHashline, state = map) {
     }
 }
 
-// Detect the input format from the saved value. isCenterZoom controls output only.
-function restoreSavedViewport(defViewport, isCenterZoom, storageKey, noHashline, isLeaflet, Bounds) {
-    var vi, ts,
-        hashCoords = noHashline ? 0 : window.location.hash;
+function readStoredViewport(key) {
+    if (key !== undefined && !key) return null;
+    try {
+        const value = window.localStorage.getItem(selectStorageKey(key));
+        if (!value) return null;
+        const [hash, timestamp] = value.split('|');
+        return { hash, recent: parseInt(timestamp, 10) + storagePriorityMs >= Date.now() };
+    } catch {
+        return null;
+    }
+}
 
-    if (storageKey || storageKey === undefined) {
-        try {
-            if ((storageKey = window.localStorage.getItem(selectStorageKey(storageKey)))
-                    && (storageKey = storageKey.split('|'))) {
-                ts = parseInt(storageKey[1]);
-                storageKey = storageKey[0];
+// The classic API uses the default when the preferred source is malformed.
+// The manual Mapbox API tries the other source first.
+function restoreSavedViewport(defViewport, isCenterZoom, storageKey, noHashline, isLeaflet, Bounds, manual = false) {
+    const stored = readStoredViewport(storageKey);
+    const hash = noHashline ? '' : window.location.hash;
+    const sources = stored?.recent || !hash ? ['storage', 'hash'] : ['hash', 'storage'];
+    for (const source of sources) {
+        const value = source === 'hash' ? hash : stored?.hash;
+        const view = value && getViewportInfo(value, isLeaflet, Bounds, manual);
+        if (view) {
+            view.restored = source;
+            if (source === 'storage') {
+                updateHash(view.toString(isCenterZoom ?? defIsCenterZoom), noHashline);
             }
-
-        }catch(err) {
-            storageKey = null;
+            return view;
         }
+        if (!manual) break;
     }
+    return defViewport;
+}
 
-    // Use the hash unless a recent storage entry takes priority.
-    if ((!ts || (ts + storagePriorityMs < new Date().getTime()))
-            && hashCoords && ('#' === hashCoords[0])) {
+// Read the camera before constructing a Mapbox map. Return only constructor options.
+export function restoreMapViewport(defaultView, { mode, storageKey, syncHash = true } = {}) {
+    if (typeof window === 'undefined') return { ...defaultView };
+    const view = restoreSavedViewport(null, mode !== 'bounds', storageKey, !syncHash, false, undefined, true);
+    if (!view) return { ...defaultView };
+    const { center, zoom, bounds, bearing, pitch } = view;
+    return bounds ? { bounds, bearing, pitch } : { center, zoom, bearing, pitch };
+}
 
-        if (vi = getViewportInfo(hashCoords.slice(1), isLeaflet, Bounds)) {
-            vi.restored = 'hash';
-        }
-    }else if (storageKey) {
-        if (vi = getViewportInfo(storageKey, isLeaflet, Bounds)) {
-            vi.restored = 'storage';
+const manualStates = new WeakMap();
 
-            updateHash(vi.toString(undefined === isCenterZoom ? defIsCenterZoom : isCenterZoom), noHashline);
-        }
-    }
-
-    return vi || defViewport;
+// For applications that already own the moveend listener.
+export function trackMapViewport(map, { mode, storageKey, syncHash = true } = {}) {
+    if (typeof window === 'undefined') return;
+    if (!manualStates.has(map)) manualStates.set(map, {});
+    trackViewport(map, mode !== 'bounds', storageKey, !syncHash, manualStates.get(map));
 }
 
 function latLngToStr(latLng, numClass) {

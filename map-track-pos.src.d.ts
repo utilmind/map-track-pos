@@ -28,3 +28,20 @@ export type ViewportMap = BaseMap & (
 export function bindViewport(map: ViewportMap, options?: ViewportOptions): () => void;
 export function installLeaflet(namespace: { Map: unknown } | { LeafletMap: unknown }): void;
 export function installMapbox(namespace: { LngLatBounds: unknown }): void;
+
+export interface MapViewport {
+    center?: [number, number];
+    zoom?: number;
+    bounds?: [[number, number], [number, number]];
+    bearing?: number;
+    pitch?: number;
+}
+
+export interface MapViewportOptions {
+    storageKey?: string | boolean;
+    mode?: 'bounds' | 'center-zoom';
+    syncHash?: boolean;
+}
+
+export function restoreMapViewport(defaultView: MapViewport, options?: MapViewportOptions): MapViewport;
+export function trackMapViewport(map: ViewportMap, options?: MapViewportOptions): void;

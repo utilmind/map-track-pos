@@ -11,6 +11,7 @@
 
 ### Added
 
+- Mapbox helpers to restore camera options before construction and save from an existing event handler.
 - A standalone `bindViewport(map, options)` API for Leaflet and Mapbox GL JS, with explicit cleanup.
 - An optional `useMapTrackPos` hook in `map-track-pos/react`, server-safe imports and TypeScript declarations.
 - A local build command and npm packaging for the module and classic script.
