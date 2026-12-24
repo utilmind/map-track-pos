@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 
-const file = 'map-track-pos.js';
+const file = 'dist/map-track-pos.js';
 const script = readFileSync(file);
 
 function report(label, buffer) {

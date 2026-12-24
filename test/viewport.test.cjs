@@ -5,7 +5,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 const file = 'map-track-pos.js';
-const source = readFileSync(join(__dirname, '..', file), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'dist', file), 'utf8');
 
 function browser(hash = '', version = 1) {
     const storage = new Map();

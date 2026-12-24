@@ -1,11 +1,69 @@
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { build } from 'esbuild';
+import ts from 'typescript';
+
+const config = ts.getParsedCommandLineOfConfigFile('tsconfig.json', {}, {
+    ...ts.sys,
+    onUnRecoverableConfigFileDiagnostic(error) {
+        throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+    }
+});
+const program = ts.createProgram(config.fileNames, { ...config.options, noEmit: false });
+
+function checkDiagnostics(diagnostics) {
+    if (diagnostics.length === 0) {
+        return;
+    }
+    throw new Error(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+        getCurrentDirectory: ts.sys.getCurrentDirectory,
+        getCanonicalFileName: file => file,
+        getNewLine: () => '\n'
+    }));
+}
+
+// Reserve map-track-pos.js for the classic bundle. Never overwrite it with an ES module.
+checkDiagnostics(config.errors);
+await mkdir('dist', { recursive: true });
+const result = program.emit(undefined, (file, contents) => {
+    const name = basename(file);
+    if (name === 'browser.js' || name === 'browser.d.ts') {
+        return;
+    }
+    ts.sys.writeFile(file.replace(/map-track-pos\.(d\.ts|js)$/, 'map-track-pos.src.$1'), contents);
+});
+checkDiagnostics(result.diagnostics);
 
 await build({
-    entryPoints: ['scripts/browser.js'],
-    outfile: 'map-track-pos.js',
+    entryPoints: ['src/browser.ts'],
+    outfile: 'dist/map-track-pos.js',
     bundle: true,
     format: 'iife',
     target: 'es2020',
     minify: true,
     legalComments: 'inline'
 });
+
+// The checkout resolves files through dist/. npm and CDNs serve dist/ as the root.
+const manifest = JSON.parse(await readFile('package.json', 'utf8'), (key, value) => {
+    if (typeof value === 'string' && value.startsWith('./dist/')) {
+        return './' + value.slice('./dist/'.length);
+    }
+    return value;
+});
+delete manifest.private;
+delete manifest.scripts;
+delete manifest.devDependencies;
+manifest.files = [
+    'map-track-pos.js',
+    'map-track-pos.src.js',
+    'map-track-pos.src.d.ts',
+    'react.js',
+    'react.d.ts',
+    'CHANGELOG.md'
+];
+
+for (const file of ['LICENSE', 'README.md', 'CHANGELOG.md']) {
+    await copyFile(file, 'dist/' + file);
+}
+await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n');

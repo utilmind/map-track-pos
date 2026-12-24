@@ -28,44 +28,40 @@
     "url": "https://github.com/utilmind"
   },
   "license": "MIT",
-  "main": "./map-track-pos.src.js",
-  "unpkg": "./map-track-pos.js",
-  "jsdelivr": "./map-track-pos.js",
+  "main": "./dist/map-track-pos.src.js",
+  "unpkg": "./dist/map-track-pos.js",
+  "jsdelivr": "./dist/map-track-pos.js",
   "sideEffects": [
-    "./map-track-pos.js"
+    "./dist/map-track-pos.js"
   ],
   "files": [
-    "map-track-pos.src.js",
-    "map-track-pos.js",
-    "map-track-pos.src.d.ts",
-    "react.js",
-    "react.d.ts",
+    "dist",
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsc && node scripts/build.js",
-    "test": "npm run build && node --test && node --test checks/leaflet.js checks/react.js",
-    "prepack": "npm run build",
+    "build": "node scripts/build.js",
+    "test": "npm run build && node --test && node --test checks/leaflet.js checks/react.js checks/package.js",
     "typecheck": "tsc --noEmit",
     "size": "npm run build && node scripts/size.js",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "pack:release": "npm run prepublishOnly && npm pack ./dist"
   },
   "type": "module",
-  "module": "./map-track-pos.src.js",
-  "types": "./map-track-pos.src.d.ts",
+  "module": "./dist/map-track-pos.src.js",
+  "types": "./dist/map-track-pos.src.d.ts",
   "exports": {
     ".": {
-      "types": "./map-track-pos.src.d.ts",
-      "import": "./map-track-pos.src.js",
-      "default": "./map-track-pos.src.js"
+      "types": "./dist/map-track-pos.src.d.ts",
+      "import": "./dist/map-track-pos.src.js",
+      "default": "./dist/map-track-pos.src.js"
     },
     "./react": {
-      "types": "./react.d.ts",
-      "import": "./react.js",
-      "default": "./react.js"
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "default": "./dist/react.js"
     },
-    "./map-track-pos.js": "./map-track-pos.js",
-    "./map-track-pos.src.js": "./map-track-pos.src.js",
+    "./map-track-pos.js": "./dist/map-track-pos.js",
+    "./map-track-pos.src.js": "./dist/map-track-pos.src.js",
     "./package.json": "./package.json"
   },
   "peerDependencies": {
@@ -89,5 +85,6 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3"
-  }
+  },
+  "private": true
 }

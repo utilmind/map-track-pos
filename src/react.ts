@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { bindViewport } from './map-track-pos.src.js';
-import type { ViewportMap, ViewportOptions } from './map-track-pos.src.js';
+import { bindViewport } from 'map-track-pos';
+import type { ViewportMap, ViewportOptions } from 'map-track-pos';
 
 export function useMapTrackPos(map: ViewportMap | null | undefined, options: ViewportOptions = {}): void {
     const { storageKey, isCenterZoom, noHashline, restore } = options;

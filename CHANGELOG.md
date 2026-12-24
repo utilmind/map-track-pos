@@ -4,8 +4,8 @@
 
 ### Upgrading from 1.0.0
 
-- Browser and module builds now target ES2020.
-- Keep using [map-track-pos.js](./map-track-pos.js) for classic scripts. The readable file [map-track-pos.src.js](./map-track-pos.src.js) is now an ES module. If you loaded it with a classic script tag in 1.0.0, switch to `map-track-pos.js` or use a module import.
+- Browser and module builds now target ES2020. In a Git checkout, run `npm ci` and `npm run build` to generate `dist/` before using the demo. The npm package serves these files at its root.
+- Keep using `map-track-pos.js` for classic scripts. The readable file `map-track-pos.src.js` is now an ES module. If you loaded it with a classic script tag in 1.0.0, switch to `map-track-pos.js` or use a module import.
 - Existing Leaflet calls such as `map.restoreViewport([50, 30], 12, { storageName: 'city' })` still work. The equivalent new form is `map.restoreViewport([50, 30, 12], { storageKey: 'city' })`. If both keys are present, `storageKey` takes precedence.
 - Existing center/zoom and bounds links, the default `map-pos` key and timestamped storage entries keep their formats. The parser now rejects malformed fields instead of interpreting them as zero.
 - The [interactive demo](https://map-track-pos.utilmind.com/) replaces `demo-leaflet.html` and `demo-mapbox.html`. Update bookmarks to [demo/index.html](./demo/index.html) if you host the examples yourself.

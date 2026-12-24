@@ -14,9 +14,10 @@
 ## Build and compatibility
 
 - Keep four-space indentation, single quotes and semicolons in TypeScript and JavaScript. Limit formatting changes to the code being edited.
-- Edit `src/map-track-pos.src.ts` and `src/react.ts`. Keep strict type checking and target ES2020. Prefer erasable types, interfaces and type-only imports. Avoid enums, decorators and other constructs that add runtime code.
+- Edit `src/map-track-pos.ts`, `src/browser.ts` and `src/react.ts`. Keep strict type checking and target ES2020. Prefer erasable types, interfaces and type-only imports. Avoid enums, decorators and other constructs that add runtime code.
 - Share the viewport logic across Leaflet and Mapbox. Keep the core free of runtime dependencies, keep React optional and preserve both native ES module imports and classic script usage.
-- Run `npm run build` to generate the root JavaScript and declaration files. Never edit or format generated files by hand. Commit regenerated files with their sources.
+- Run `npm run build` to generate the distributable package in `dist/`. Never edit, format or commit generated files. Keep the repository root private.
+- Use `npm run pack:release` to run the test suite and package `dist/`. Verify that the archive contains `package/map-track-pos.js` at the package root to preserve CDN URLs.
 - Keep the public APIs, README examples and changelog in sync.
 
 ## Local checks

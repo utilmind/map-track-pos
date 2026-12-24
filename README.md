@@ -20,13 +20,19 @@ The map uses the first part of the hash. Everything from the first `&` onward be
 
 Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox).
 
-To run [the demo](./demo/index.html) locally, use a web server. From the repository root, run `python -m http.server 8000` and visit [localhost:8000/demo/](http://localhost:8000/demo/).
+To run [the demo](./demo/index.html) locally, run these commands from the repository root, then visit [localhost:8000/demo/](http://localhost:8000/demo/).
+
+```sh
+npm ci
+npm run build
+python -m http.server 8000
+```
 
 The demo opens with Leaflet 2.0.0-beta.6. Pan the map, switch to Leaflet 1.9.4 or Mapbox GL JS, then copy the link. The URL selects the active tab with `?engine=leaflet2`, `?engine=leaflet` or `?engine=mapbox`. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
 
 Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the saved area on a different screen. The demo detects the format from the first hash segment when you open a link. Switching formats updates the URL without moving the map.
 
-All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep the `demo/` directory next to `map-track-pos.js`.
+All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep `demo/` and `dist/` side by side. To serve the demo at the site root, copy the contents of `demo/` to the document root and place the built script at `dist/map-track-pos.js` under that root.
 
 ## Requirements
 
@@ -34,7 +40,7 @@ Use a browser with ES2020 support and one of the map libraries listed above. The
 
 ## Installation
 
-For a checkout of this repository, you can use the [classic script](./map-track-pos.js) directly or [install a local archive](#local-tests). The registry and CDN examples below require version 1.1.0 to be published.
+From a checkout, build the [classic script](#classic-scripts) or [install a local archive](#local-tests). The registry and CDN examples below require version 1.1.0 to be published.
 
 ### npm or pnpm
 
@@ -62,7 +68,7 @@ Load your map library first, then add the versioned classic script from jsDelivr
 
 ### ES modules
 
-Use the package import in a bundled application. In a browser without a bundler, import from `./map-track-pos.src.js` in a module script instead.
+Use the package import in a bundled application. For a browser module without a bundler, serve the readable ES module from `dist/map-track-pos.src.js`.
 
 ```js
 import { bindViewport } from 'map-track-pos';
@@ -112,11 +118,11 @@ In a React Leaflet child, obtain the map with `useMap()`. For Mapbox, supply the
 
 ### Classic scripts
 
-Load your map library and its CSS first, then load [map-track-pos.js](./map-track-pos.js). This minified build registers with both `window.L` and `window.mapboxgl` when available. It also exposes `window.MapTrackPos`. Replace any old `map-track-pos.min.js` script URL with `map-track-pos.js`.
+Load your map library and its CSS first, then load `map-track-pos.js`. The example uses the local build path. This minified build registers with both `window.L` and `window.mapboxgl` when available. It also exposes `window.MapTrackPos`. Replace any old `map-track-pos.min.js` script URL with `map-track-pos.js`.
 
 ```html
 <div id="map" style="height: 400px"></div>
-<script src="./map-track-pos.js"></script>
+<script src="./dist/map-track-pos.js"></script>
 ```
 
 ### Leaflet 2 (ES modules)
@@ -291,14 +297,16 @@ npm test
 npm run size
 ```
 
-Edit the [TypeScript core](./src/map-track-pos.src.ts) and [optional React hook](./src/react.ts). Both target ES2020. TypeScript is only needed for development.
+Edit the [TypeScript core](./src/map-track-pos.ts), [browser entry](./src/browser.ts) and [optional React hook](./src/react.ts). All three target ES2020. TypeScript is only needed for development.
 
 - `npm run typecheck` checks the source without writing files.
-- `npm run build` generates the readable ES modules (`map-track-pos.src.js` and `react.js`), their declarations and the minified classic script (`map-track-pos.js`). The [demo](#interactive-demo) uses the classic script. `npm pack` rebuilds these files automatically.
+- `npm run build` generates the package in `dist/`, including the readable ES modules (`map-track-pos.src.js` and `react.js`), their declarations and the minified classic script (`map-track-pos.js`). The [demo](#interactive-demo) uses the classic script. Generated files are excluded from Git.
 - `npm test` rebuilds and tests the classic script and ES modules. It also runs Leaflet 1.9.4 and 2.0.0-beta.6 in jsdom without loading tiles, and checks React server rendering, Strict Mode and cleanup. Run `node --test` for just the core tests against the existing builds.
 - `npm run size` rebuilds and reports the size of the classic script in bytes and KiB, both uncompressed and compressed with gzip and Brotli. Actual transfer sizes depend on server settings.
 
-To test the package in another project before publication, run `npm pack` in this repository. In the application directory, run `npm install /path/to/map-track-pos-1.1.0.tgz` with the actual archive path. Publishing from the repository runs `npm test` through `prepublishOnly`.
+Run `npm run pack:release` from the repository root to rebuild, run all tests and pack `dist/` into `map-track-pos-1.1.0.tgz`. Install that archive in another application with `npm install /path/to/map-track-pos-1.1.0.tgz`.
+
+The repository root is private. Use the tested archive for publication. Files in `dist/` appear at the package root, so the CDN URL ends in `/map-track-pos.js` without a `/dist/` segment.
 
 ## Known limitations
 
