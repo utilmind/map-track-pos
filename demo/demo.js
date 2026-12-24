@@ -64,6 +64,7 @@ function publish() {
 function openLeaflet(initial) {
     if (!leaflet) {
         leaflet = L.map('leaflet-map', { zoomSnap: 0, minZoom: 1, maxZoom: 19 });
+        leaflet.attributionControl.setPosition('bottomleft');
         L.tileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet);
         if (initial) {
             // The shared restore helper's last argument selects Leaflet coordinate order.

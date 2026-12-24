@@ -57,7 +57,7 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 /* Mapbox encodes NE and SW, mirroring Leaflet's NW and SE. */
 .stage.bounds[data-engine=mapbox]::before { left: auto; right: 0; transform: scaleX(-1) }
 .stage.bounds[data-engine=mapbox]::after { right: auto; left: 0; transform: scaleY(-1) }
-.stage.bounds .leaflet-control-attribution { margin-bottom: 5px }
+.stage.bounds .leaflet-bottom.leaflet-left { max-width: 78% }
 #error { position: absolute; inset: 0; padding: 30px; z-index: 600; background: #fff }
 .readout { padding: 16px 22px }
 .readout div { flex: 1; min-width: 0 }
