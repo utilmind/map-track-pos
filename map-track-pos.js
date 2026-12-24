@@ -15,7 +15,7 @@
         defIsCenterZoom = 1, // 0/FALSE = positioning by NExSW points. 1/TRUE = positioning by central point + zoom level.
         hashDelimiter = '&', // we preserve everything in hash line after the first occurrence of this delimiter. Set it to FALSE to not use it.
 
-        storagePriorityMs = 5000, // milliseconds. // AK 11.12.2021: if page refreshed (by F5 for example), #hash in the address line not updating immediately. So coordinates in storage should have higher priority during N ms.
+        storagePriorityMs = 5000, // milliseconds. // AK 2021-12-11: if page refreshed (by F5 for example), #hash in the address line not updating immediately. So coordinates in storage should have higher priority during N ms.
 
         isLeaflet = 'object' === typeof L,
 
@@ -73,7 +73,7 @@
                 resultBounds;
 
             if (isTilt) {
-                // AK 28.01.2021: I wish we could cancel bubbling on the 'moveend' event! But we can't. :(
+                // AK 2021-01-28: I wish we could cancel bubbling on the 'moveend' event! But we can't. :(
                 // So let's cancel handling of the event in their handlers. We'll watch for _busyStraightBounds property.
                 // map.on('moveend', stopPropagationEvent);
 
@@ -118,7 +118,7 @@
 
                     // returns fixed lng or FALSE if incorrect format.
                     isValidLatLng = function(lat, lng) {
-                        // AK 11.08.2020: TODO watch limitRegionBounds and do autoCenterBounds.
+                        // AK 2020-08-11: TODO watch limitRegionBounds and do autoCenterBounds.
                         if (lat < -86 || lat > 86) { // actually 90, but it's center.
                             return false; // incorrect coordinates
                         }
@@ -317,8 +317,8 @@
 
                     if (undefined === storageKey || storageKey) { // if not FALSE/NULL/''.
                         try {
-                            // AK 14.05.2021: we don't using any replacement for localStorage here. We trying to use localStorage, but doing nothing if it fails (eg on Brave browser).
-                            // AK 11.12.2021: adding timestamp at the end. So if page refreshed in less than N(5?) seconds, value in storage should have higher priority, because #hash in the address bar updating not immediately, or not updating on page refresh.
+                            // AK 2021-05-14: we don't using any replacement for localStorage here. We trying to use localStorage, but doing nothing if it fails (eg on Brave browser).
+                            // AK 2021-12-11: adding timestamp at the end. So if page refreshed in less than N(5?) seconds, value in storage should have higher priority, because #hash in the address bar updating not immediately, or not updating on page refresh.
                             localStorage.setItem(selectStorageKey(storageKey), vis + '|' + new Date().getTime()); // + timestamp
                         }catch(err) {
                             // console.error("Can't write to localStorage."); // localStorage blocked by paranoiac browser, like Brave with default settings
@@ -350,7 +350,7 @@
             // Also there are possible situation when we don't want to use storage, but still using #hash.
             if (storageKey || (undefined === storageKey)) {
                 try {
-                    // AK 14.05.2021: we don't using any replacement for localStorage here. We trying to use localStorage, but doing nothing if it fails (eg on Brave browser).
+                    // AK 2021-05-14: we don't using any replacement for localStorage here. We trying to use localStorage, but doing nothing if it fails (eg on Brave browser).
                     if ((storageKey = localStorage.getItem(selectStorageKey(storageKey))) // if we successfully received data from localStorage (and nothing blocked our request)
                             && (storageKey = storageKey.split('|'))) { // split coordinates and timestamp
                         ts = parseInt(storageKey[1]); // timestamp. Must be integer.
