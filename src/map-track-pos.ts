@@ -93,14 +93,20 @@ interface ViewInfo {
     lng?: number;
     bounds?: Corners | LeafletBounds | MapboxBounds | null;
     straightBounds?: Corners | MapboxBounds;
+
+    // for MapBox only
     bearing?: number;
     pitch?: number;
+
     isMoved?: boolean;
     restored?: string;
+
+    // Leaflet
     latNW?: number;
     lngNW?: number;
     latSE?: number;
     lngSE?: number;
+    // MapBox
     latSW?: number;
     lngSW?: number;
     latNE?: number;
@@ -494,6 +500,7 @@ function readStoredViewport(key?: StorageKey) {
     if (key !== undefined && !key) {
         return null;
     }
+
     try {
         const value = window.localStorage.getItem(selectStorageKey(key));
         if (!value) {
