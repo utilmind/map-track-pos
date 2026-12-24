@@ -25,7 +25,7 @@ button:hover, header a:hover { color: #00745e }
 section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 3px 18px #1a433b14, 0 0 0 1px #d7e1df }
 .stage { height: clamp(300px, 60vh, 740px); position: relative; background: #dce7e4 }
 [role=tabpanel] { height: 100% }
-.stage::after {
+.stage:not(.bounds)::after {
     content: "";
     position: absolute;
     z-index: 500;
@@ -39,6 +39,25 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
     box-shadow: 0 1px 6px #14282d99;
     pointer-events: none;
 }
+.stage.bounds::before, .stage.bounds::after {
+    content: "";
+    position: absolute;
+    z-index: 500;
+    pointer-events: none;
+    box-sizing: border-box;
+    width: 20%;
+    height: 20%;
+    border: solid #006955;
+    border-width: 4px 0 0 4px;
+    border-top-left-radius: 15px;
+    filter: drop-shadow(0 0 1px white);
+}
+.stage.bounds::before { top: 0; left: 0 }
+.stage.bounds::after { bottom: 0; right: 0; transform: rotate(180deg); border-radius: 0 }
+/* Mapbox encodes NE and SW, mirroring Leaflet's NW and SE. */
+.stage.bounds[data-engine=mapbox]::before { left: auto; right: 0; transform: scaleX(-1) }
+.stage.bounds[data-engine=mapbox]::after { right: auto; left: 0; transform: scaleY(-1) }
+.stage.bounds .leaflet-control-attribution { margin-bottom: 5px }
 #error { position: absolute; inset: 0; padding: 30px; z-index: 600; background: #fff }
 .readout { padding: 16px 22px }
 .readout div { flex: 1; min-width: 0 }

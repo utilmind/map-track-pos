@@ -2,6 +2,7 @@
 
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const panels = [...document.querySelectorAll('[role=tabpanel]')];
+const stage = document.querySelector('.stage');
 const hashField = document.querySelector('#hash');
 const errorBox = document.querySelector('#error');
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -14,6 +15,7 @@ let isCenterZoom = !location.hash.split('&', 1)[0].includes('x');
 let publishing = false;
 
 function updateFormat() {
+    stage.classList.toggle('bounds', !isCenterZoom);
     formats[0].checked = isCenterZoom;
     formats[1].checked = !isCenterZoom;
     document.querySelector('#hint').textContent = isCenterZoom
@@ -123,6 +125,7 @@ function activate(engine, initial = false) {
         view = readView();
     }
     active = engine;
+    stage.dataset.engine = engine;
     tabs.forEach((tab, index) => {
         const selected = tab.id === engine;
         panels[index].hidden = !selected;
