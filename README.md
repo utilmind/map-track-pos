@@ -279,7 +279,7 @@ Edit the [TypeScript core](./src/map-track-pos.src.ts) and [optional React hook]
 
 [Oleksii Kuznietsov (utilmind)](https://github.com/utilmind) started developing the module in 2019 and used it that year in pasfotocabine. In November 2020, he published it on GitHub as a reusable plugin for Leaflet and Mapbox GL JS.
 
-The [original ES5 implementation](https://github.com/utilmind/map-track-pos/blob/e3afafe55067a63d6d79e0f258add58cf088706b/map-track-pos.js) is available in the Git history for reference.
+[Version 1.0.0](https://github.com/utilmind/map-track-pos/tree/c47e11efedb5d1eecbea9731b963fef3c5f9acbc) preserves the last native ES5 implementation. See the [readable ES5 source](https://github.com/utilmind/map-track-pos/blob/c47e11efedb5d1eecbea9731b963fef3c5f9acbc/map-track-pos.src.js) and [historical release notes](./CHANGELOG.md#100--final-es5-snapshot).
 
 ## License
 

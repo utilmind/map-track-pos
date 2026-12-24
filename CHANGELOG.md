@@ -2,11 +2,10 @@
 
 ## 1.1.0 (unreleased)
 
-### Upgrading from 1.0
+### Upgrading from 1.0.0
 
 - Browser and module builds now target ES2020.
-
-- Use [map-track-pos.js](./map-track-pos.js) for classic scripts. It is now minified. Change old `map-track-pos.min.js` URLs to `map-track-pos.js`. The readable build [map-track-pos.src.js](./map-track-pos.src.js) is a native ES module.
+- Keep using [map-track-pos.js](./map-track-pos.js) for classic scripts. The readable file [map-track-pos.src.js](./map-track-pos.src.js) is now an ES module. If you loaded it with a classic script tag in 1.0.0, switch to `map-track-pos.js` or use a module import.
 - Existing Leaflet calls such as `map.restoreViewport([50, 30], 12, { storageName: 'city' })` still work. The equivalent new form is `map.restoreViewport([50, 30, 12], { storageKey: 'city' })`. If both keys are present, `storageKey` takes precedence.
 - Existing center/zoom and bounds links, the default `map-pos` key and timestamped storage entries keep their formats. The parser now rejects malformed fields instead of interpreting them as zero.
 - The [interactive demo](https://map-track-pos.utilmind.com/) replaces `demo-leaflet.html` and `demo-mapbox.html`. Update bookmarks to [demo/index.html](./demo/index.html) if you host the examples yourself.
@@ -19,7 +18,7 @@
 - TypeScript sources, generated declarations and local build and packaging commands. Run `npm run size` to measure the minified, gzip and Brotli sizes of the classic script.
 - Leaflet 2 support through `MapTrackPos.installLeaflet(Leaflet)` for ES modules and automatic registration for the global build. Tested with 2.0.0-beta.6 and Leaflet 1.9.4.
 - Leaflet and Mapbox GL JS can now share one page and one copy of the plugin.
-- Leaflet accepts a default view as a center and zoom, an object, a pair of corners or a `LatLngBounds` instance. Pass `track: false` to restore once without attaching listeners.
+- Pass `track: false` to Leaflet’s `restoreViewport()` to restore once without attaching listeners.
 - The demo switches between three map engines and both URL formats while preserving the active view and additional hash parameters.
 - Local regression tests for the browser build, ES modules and React. See [Local tests](./README.md#local-tests).
 
@@ -30,3 +29,28 @@
 - Leaflet avoids duplicate tracking handlers and removes them when the map is removed.
 - Mapbox retains pitch after an explicit zero bearing and serializes both current and unrotated bounds. Applying a saved view without options disables animation.
 - Storage errors no longer cause a custom storage key to be parsed as a viewport.
+
+## 1.0.0 — Final ES5 snapshot
+
+This entry records the last native ES5 implementation of map-track-pos. It preserves
+the version used in more than a dozen projects before the move to TypeScript and ES2020.
+
+### Viewport tracking
+
+- Save the map center and zoom or the visible bounds in the first segment of the URL hash.
+  Preserve application parameters from the first `&` onward.
+- Remember the last view in `localStorage` under `map-pos` or a custom key. Give a view
+  saved within the last five seconds priority over the URL during a quick reload.
+- Skip updates from maps in zero-width containers so a hidden map cannot overwrite the visible view.
+
+### Browser integrations
+
+- The Leaflet 1 integration adds `restoreViewport()` to the map and tracks changes on `moveend` and `beforeunload`.
+- The Mapbox GL JS integration exposes helpers on `mapboxgl` for reading, applying and saving the camera,
+  including bearing and pitch.
+
+### Archived files
+
+The readable source is `map-track-pos.src.js`. The minified script previously named
+`map-track-pos.min.js` is now `map-track-pos.js`. Existing pages that load the old
+minified filename need to update their script URL or keep the old filename when deploying.
