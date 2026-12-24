@@ -10,6 +10,14 @@ https://example.com/map/#50.4501,30.5234,12z&category=cafes
 
 The map uses the first part of the hash. Everything from the first `&` onward belongs to the application.
 
+## Interactive demo
+
+Open [the demo](./demo/index.html) through a local web server. From the repository root, run `python -m http.server 8000` and visit [localhost:8000/demo/](http://localhost:8000/demo/).
+
+Pan the map, switch between Leaflet 1 and Mapbox GL JS, then copy the link. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
+
+Both tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep the `demo/` directory next to `map-track-pos.js`.
+
 ## Quick start
 
 Copy [map-track-pos.js](./map-track-pos.js) into your project. Load your map library and its CSS, then load the script before creating the map.
@@ -105,7 +113,7 @@ Use center and zoom to retain the zoom level. Use bounds to fit a geographic are
 
 ### Sharing the hash with FormSaver
 
-The format was designed to work with FormSaver. Together they let a single link reopen a map search with both the map position and the form fields restored.
+The format was designed to work with [FormSaver](https://github.com/utilmind/form-saver/). Together they let a single link reopen a map search with both the map position and the form fields restored.
 
 1. **map-track-pos** updates the first segment and preserves the suffix starting with the first `&`.
 2. **FormSaver** preserves the first segment when it updates the form fields that follow.
