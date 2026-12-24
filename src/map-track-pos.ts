@@ -273,7 +273,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
 
     // The manual Mapbox API accepts older links with pitch before bearing.
     let lastTag = '';
-    for (let i = 3; i < parts.length; i++) {
+    for (let i = 3; i < parts.length; ++i) {
         const token = parts[i].trim();
         const tag = token.slice(-1).toLowerCase();
         const value = parseNumber(token.slice(0, -1).trim());
@@ -283,6 +283,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
         if (!manual && (lastTag === 'p' || lastTag === tag)) {
             return false;
         }
+
         if (tag === 'b') {
             bearing = value;
         } else if (tag === 'p') {
@@ -298,6 +299,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
     if (!isFinite(lng)) {
         return false;
     }
+
     if (pair.length === 1) {
         if (!/z$/i.test(parts[2])) {
             return false;
@@ -327,6 +329,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
             view = { bounds: Bounds ? new Bounds(bounds) : bounds };
         }
     }
+
     if (!leaflet) {
         view.bearing = bearing;
         view.pitch = pitch;
@@ -718,6 +721,7 @@ export function installMapbox(namespace: { LngLatBounds: unknown }): void {
         if (!view) {
             return;
         }
+
         const camera = { ...options, ...view };
         if (view.bounds) {
             map.fitBounds(view.bounds as Corners, camera);
