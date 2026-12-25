@@ -1,5 +1,7 @@
 # map-track-pos
 
+[![npm version](https://img.shields.io/npm/v/map-track-pos)](https://www.npmjs.com/package/map-track-pos)
+[![jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/map-track-pos/badge)](https://www.jsdelivr.com/package/npm/map-track-pos)
 [![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
 [![Gzip 3.06 KiB](https://img.shields.io/badge/gzip-3.06%20KiB-00765f)](#local-tests)
 [![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
@@ -42,7 +44,7 @@ Use a browser with ES2020 support and one of the map libraries listed above. The
 
 ## Installation
 
-From a checkout, build the [classic script](#classic-scripts) or [install a local archive](#local-tests). The registry and CDN examples below require version 1.1.0 to be published.
+Install [map-track-pos from npm](https://www.npmjs.com/package/map-track-pos), load the [classic script from a CDN](#cdn) or [build a local archive](#local-tests).
 
 ### npm or pnpm
 
