@@ -73,7 +73,12 @@ await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n');
 const template = await readFile('demo/index.template.html', 'utf8');
 
 // Demo changes can ship between npm releases.
-const demoHash = createHash('sha256').update(await readFile('demo/demo.js')).digest('hex').slice(0, 10);
+async function assetHash(file) {
+    return createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10);
+}
+
+const demoHash = await assetHash('demo/demo.js');
+const cssHash = await assetHash('demo/demo.css');
 
 function demoPage(hosted = false) {
     const version = encodeURIComponent(manifest.version);
@@ -81,6 +86,7 @@ function demoPage(hosted = false) {
     return template
         .replaceAll('{{version}}', version)
         .replace('{{demoHash}}', demoHash)
+        .replace('{{cssHash}}', cssHash)
         .replace('{{scriptPath}}', hosted
             ? `https://cdn.jsdelivr.net/npm/${manifest.name}@${version}/map-track-pos.js`
             : '../dist/' + local)
