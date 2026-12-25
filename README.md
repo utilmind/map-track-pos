@@ -30,13 +30,15 @@ npm run build
 python -m http.server 8000
 ```
 
-The demo opens with Leaflet 2.0.0-beta.6. Pan the map, switch to Leaflet 1.9.4 or Mapbox GL JS, then copy the link. The URL selects the active tab with `?engine=leaflet2`, `?engine=leaflet` or `?engine=mapbox`. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero. The demo uses URL tracking only, so a shared link always wins over local history.
+The demo opens with Leaflet 2.0.0-beta.6. Pan the map, switch to Leaflet 1.9.4 or Mapbox GL JS, then copy the link. The URL selects the active tab with `?engine=leaflet2`, `?engine=leaflet` or `?engine=mapbox`. The demo keeps the same center and ground scale. Leaflet's zoom reads one level higher because the engines use different world sizes at zoom zero.
+
+Uncheck **Show #hash** to save the view in `localStorage` under a separate key for each engine. Reload to restore it, or check the box again to share the current view. A link with a map hash takes precedence over local storage.
 
 Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the saved area on a different screen. The demo detects the format from the first hash segment when you open a link. Switching formats updates the URL without moving the map.
 
 All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, copy the **contents of `dist/demo/`** to the document root. Upload the assets first and replace `index.html` last. No path edits are needed.
 
-Edit [the HTML template](./demo/index.template.html) and run `npm run build` to regenerate both pages. The local demo uses the bundle in `dist/`. The hosted demo loads the exact package version from jsDelivr and falls back to the adjacent `map-track-pos.js` if the CDN script fails. Local assets use the package version for cache invalidation. The URL for `demo.js` also includes a content hash so demo updates can ship between releases.
+Edit [the HTML template](./demo/index.template.html) and run `npm run build` to regenerate both pages. The local demo uses the bundle in `dist/`. The hosted demo loads the exact package version from jsDelivr and falls back to the adjacent `map-track-pos.js` if the CDN script fails. Local assets use the package version for cache invalidation. The URLs for `demo.js` and `demo.css` also include content hashes so demo updates can ship between releases.
 
 ## Requirements
 

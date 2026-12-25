@@ -4,6 +4,11 @@ const tabs = [...document.querySelectorAll('[role=tab]')];
 const panels = [...document.querySelectorAll('[role=tabpanel]')];
 const stage = document.querySelector('.stage');
 const hashField = document.querySelector('#hash');
+const hashLabel = document.querySelector('label[for=hash]');
+const showHash = document.querySelector('#show-hash');
+const copy = document.querySelector('#copy');
+const storageMode = 'map-track-pos.demo.engine';
+let hashSuffix = '';
 const errorBox = document.querySelector('#error');
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -13,24 +18,57 @@ let mapbox, active;
 let restoredBounds = false;
 let view = home;
 const formats = document.querySelectorAll('input[name="format"]');
-let isCenterZoom = !location.hash.split('&', 1)[0].includes('x');
+let isCenterZoom = true;
 let publishing = false;
+
+function storageKey(engine) {
+    return showHash.checked ? false : 'map-track-pos.demo.' + engine;
+}
+
+function savedPosition(engine) {
+    try {
+        return localStorage.getItem(storageKey(engine))?.split('|')[0] || '';
+    } catch {
+        return '';
+    }
+}
+
+function rememberMode() {
+    hashLabel.textContent = showHash.checked ? 'URL hash' : 'localStorage · ' + storageKey(active);
+    try {
+        if (showHash.checked) {
+            localStorage.removeItem(storageMode);
+        } else {
+            localStorage.setItem(storageMode, active);
+        }
+    } catch {
+        // The map remains usable when storage is blocked.
+    }
+}
 
 function updateFormat() {
     stage.classList.toggle('bounds', !isCenterZoom);
     formats[0].checked = isCenterZoom;
     formats[1].checked = !isCenterZoom;
-    document.querySelector('#hint').textContent = isCenterZoom
-        ? 'Reopen the link to restore the same center and zoom.'
-        : 'Open the link on a different screen to fit the saved area.';
+    copy.hidden = !showHash.checked;
+    document.querySelector('#hint').textContent = !showHash.checked
+        ? 'Move the map, then reload to restore your view in this browser.'
+        : isCenterZoom
+            ? 'Reopen the link to restore the same center and zoom.'
+            : 'Open the link on a different screen to fit the saved area.';
 }
+
+showHash.onchange = () => {
+    rememberMode();
+    updateFormat();
+    publish();
+};
 
 formats.forEach(input => input.onchange = () => {
     isCenterZoom = input.value === 'center';
     updateFormat();
     publish();
 });
-updateFormat();
 
 // Use Leaflet's 256 px world at zoom zero as the common scale.
 // Mapbox GL starts at 512 px, so its equivalent zoom is one less.
@@ -42,28 +80,41 @@ function readView() {
 
 // The plugin's automatic Leaflet handler captures its mode on initialization.
 // Serialize on moveend instead so the format can change at runtime.
-function publish() {
+function publish(sharedBounds) {
     if (!active || publishing) {
         return;
     }
     // Measuring straight bounds in Mapbox can itself trigger moveend.
     publishing = true;
     try {
-        const info = active === 'mapbox'
-            ? mapboxgl.getViewportInfo(mapbox, isCenterZoom ? 0 : -1)
-            : leafletMaps.get(active).getViewportInfo(!isCenterZoom);
-        const serialized = info.toString(isCenterZoom);
-        if (!serialized) {
-            return;
-        }
         const url = new URL(location.href);
         url.searchParams.set('engine', active);
-        const suffix = url.hash.indexOf('&');
-        url.hash = serialized + (suffix < 0 ? '' : url.hash.slice(suffix));
+        if (url.hash) {
+            hashSuffix = url.hash.match(/&.*/)?.[0] || '';
+        }
+        const map = active === 'mapbox' ? mapbox : leafletMaps.get(active);
+        if (showHash.checked) {
+            const info = active === 'mapbox'
+                ? mapboxgl.getViewportInfo(map, isCenterZoom ? 0 : -1)
+                : map.getViewportInfo(!isCenterZoom);
+            const serialized = info.toString(isCenterZoom);
+            if (!serialized) {
+                return;
+            }
+            url.hash = (sharedBounds || serialized) + hashSuffix;
+            hashField.value = url.hash;
+        } else {
+            url.hash = '';
+            MapTrackPos.trackMapViewport(map, {
+                mode: isCenterZoom ? 'center-zoom' : 'bounds',
+                syncHash: false,
+                storageKey: storageKey(active)
+            });
+            hashField.value = savedPosition(active) || 'Storage unavailable';
+        }
         if (url.href !== location.href) {
             history.replaceState(history.state, '', url);
         }
-        hashField.value = location.hash;
     } finally {
         publishing = false;
     }
@@ -78,10 +129,11 @@ function openLeaflet(engine, api, initial) {
         new api.TileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet);
         if (initial) {
             leaflet.restoreViewport(home, {
-                storageKey: false, track: false, animate: false, isCenterZoom,
+                storageKey: storageKey(engine), noHashline: !showHash.checked,
+                track: false, animate: false, isCenterZoom,
                 padding: isCenterZoom ? [0, 0] : [1, 1]
             });
-            restoredBounds = !isCenterZoom && leaflet._viewRestored === 'hash';
+            restoredBounds = !isCenterZoom && leaflet.isViewportRestored;
         }
         leafletMaps.set(engine, leaflet);
         leaflet.on('moveend', () => {
@@ -100,7 +152,9 @@ function openLeaflet(engine, api, initial) {
 function openMapbox(initial) {
     const camera = { center: [view.lng, view.lat], zoom: view.zoom - 1 };
     if (!mapbox) {
-        const start = initial ? mapboxgl.restoreViewport(camera, isCenterZoom, false) : camera;
+        const start = initial
+            ? mapboxgl.restoreViewport(camera, isCenterZoom, storageKey('mapbox'), !showHash.checked)
+            : camera;
         mapbox = new mapboxgl.Map({
             container: 'mapbox-map',
             style: {
@@ -182,8 +236,11 @@ async function activate(engine, initial = false) {
 
     // Fitting a different aspect ratio reveals extra ground. Keep the original
     // bounds link until the user actually changes the view.
+    if (!showHash.checked) {
+        rememberMode();
+    }
     if (initial && restoredBounds) {
-        hashField.value = location.hash;
+        hashField.value = showHash.checked ? location.hash : savedPosition(active);
     } else {
         publish();
     }
@@ -204,6 +261,28 @@ tabs.forEach((tab, index) => {
     };
 });
 
+document.querySelector('.cities').onclick = event => {
+    const link = event.target.closest('a');
+    if (!active || !link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+    event.preventDefault();
+    isCenterZoom = false;
+    updateFormat();
+
+    if (active === 'mapbox') {
+        const { bounds } = mapboxgl.getViewportInfo(link.hash);
+        mapbox.fitBounds(bounds, { animate: false, bearing: 0, pitch: 0 });
+    } else {
+        const bounds = link.hash.slice(1).split('x').map(pair => pair.split(',').map(Number));
+        leafletMaps.get(active).fitBounds(bounds, { animate: false, padding: [1, 1] });
+    }
+
+    // Keep the original bounds even if the screen shows a wider area.
+    publish(link.hash);
+    stage.scrollIntoView({ block: 'nearest' });
+};
+
 document.querySelector('#reset').onclick = () => {
     if (leafletMaps.has(active)) {
         leafletMaps.get(active).setView([home.lat, home.lng], home.zoom, { reset: true, animate: false });
@@ -213,7 +292,6 @@ document.querySelector('#reset').onclick = () => {
     }
 };
 
-const copy = document.querySelector('#copy');
 let timer;
 copy.onclick = async () => {
     clearTimeout(timer);
@@ -227,7 +305,22 @@ copy.onclick = async () => {
 };
 
 function startDemo() {
-    const engine = new URL(location.href).searchParams.get('engine');
+    let engine = new URL(location.href).searchParams.get('engine');
+    // A shared URL always wins over this browser's storage preference.
+    if (!location.hash) {
+        try {
+            const savedEngine = localStorage.getItem(storageMode);
+            showHash.checked = !savedEngine;
+            engine ||= savedEngine;
+        } catch {
+            showHash.checked = true;
+        }
+    } else {
+        showHash.checked = true;
+    }
+    const position = showHash.checked ? location.hash.split('&', 1)[0] : savedPosition(engine);
+    isCenterZoom = !position.includes('x');
+    updateFormat();
     activate(tabs.some(tab => tab.id === engine) ? engine : 'leaflet2', true);
 }
 

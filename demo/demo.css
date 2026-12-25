@@ -16,7 +16,17 @@ h1 { font-size: 25px; letter-spacing: -.05em; margin: 0 }
 h1 svg { width: 32px; fill: none; stroke: #00836a; stroke-width: 2.5 }
 header a, button { color: inherit; font: 600 14px system-ui; text-decoration: none }
 button { cursor: pointer; border: none; background: transparent; padding: 11px 17px; border-radius: 8px }
-button:hover, header a:hover { color: #00745e }
+button:hover { color: #00745e }
+header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #17232d;
+    color: white;
+}
+header a:hover { background: #29444a }
 .toolbar { margin: 24px 0 14px }
 [role=tablist] { background: #e2ebe8; padding: 4px; gap: 0; border-radius: 11px }
 [aria-selected=true] { color: white; background: #16363b }
@@ -66,7 +76,8 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 .modes { margin-left: auto; display: flex; gap: 16px; padding-right: 14px; border-right: 1px solid #c7d6d3 }
 .modes label { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 600 14px system-ui }
 .modes input { margin: 0; accent-color: #00765f; width: 16px; height: 16px }
-@media (max-width: 820px) {
+.modes label:first-child { border-right: 1px solid #c7d6d3; padding-right: 16px }
+@media (max-width: 960px) {
     .toolbar { flex-wrap: wrap }
     .modes { order: 1; width: 100%; border: 0; padding: 0; gap: 22px }
     .modes label { min-height: 32px }
@@ -79,8 +90,14 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     .toolbar { margin: 14px 0 10px }
     [role=tablist] { width: 100% }
     [role=tab] { flex: 1 0 auto; padding-inline: 5px }
-    .modes { order: 0; width: auto; margin: 0; gap: 10px }
-    .modes label { font-size: 13px }
+    h1 { font-size: clamp(18px, 5.5vw, 24px); gap: 6px }
+    h1 svg { width: 26px }
+    header a { padding: 9px 11px; gap: 6px }
+    .modes { order: 0; flex: 1; width: auto; margin: 0; gap: 6px; justify-content: space-between }
+    .modes label { font-size: clamp(12px, 3.5vw, 14px); gap: 4px }
+    .modes label:first-child { padding-right: 0; border: 0 }
+    #reset { font-size: 20px; padding: 2px 5px; border-left: 1px solid #c7d6d3; border-radius: 0 }
+    #reset span { display: none }
     button { font-size: 13px; padding: 11px 9px }
     .readout { padding: 12px; flex-wrap: wrap }
     .readout div { flex-basis: 100% }
@@ -88,8 +105,28 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     .stage { height: 53svh }
     footer { gap: 3px }
 }
+@media (max-width: 359px) {
+    .toolbar { column-gap: 4px }
+    .modes input { width: 14px; height: 14px }
+    #reset { padding-inline: 3px }
+}
 
-article { margin: 32px 0 12px; border-top: 1px solid #d7e1df; padding-top: 22px }
+article {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 20px 6%;
+    margin: 32px 0 12px;
+    border-top: 1px solid #d7e1df;
+    padding-top: 22px;
+}
 article h2 { margin: 0; font-size: 20px; letter-spacing: -.025em }
 article p { max-width: 78ch; margin: 10px 0; font-size: 15px; color: #40585b }
-article a { color: #006955; font-weight: 600 }
+article a { color: #006955; font-weight: 600; text-underline-offset: 3px }
+article a:hover { color: #003d33 }
+.cities { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8px; margin: 6px 0 16px; font-size: 14px }
+.cities a { padding: 4px 0; width: fit-content }
+@media (max-width: 900px) {
+    article { grid-template-columns: 1fr }
+    .cities { max-width: 420px }
+    .cities a { padding: 8px 0 }
+}

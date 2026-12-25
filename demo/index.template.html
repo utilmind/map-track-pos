@@ -19,7 +19,7 @@
     <link rel="stylesheet" id="css-leaflet2" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
     <link rel="stylesheet" id="css-leaflet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.css">
-    <link rel="stylesheet" href="demo.css?v={{version}}">
+    <link rel="stylesheet" href="demo.css?v={{version}}&amp;h={{cssHash}}">
     <script defer src="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.js"></script>
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="{{scriptPath}}"{{fallback}}></script>
@@ -29,7 +29,12 @@
 <main>
     <header>
         <h1><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M16 1v8m0 14v8M1 16h8m14 0h8"/><circle cx="16" cy="16" r="2"/></svg>map-track-pos</h1>
-        <a href="https://github.com/utilmind/map-track-pos">GitHub ↗</a>
+        <a href="https://github.com/utilmind/map-track-pos">
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+            </svg>
+            GitHub
+        </a>
     </header>
     <div class="toolbar">
         <div role="tablist" aria-label="Map engine">
@@ -37,11 +42,12 @@
             <button role="tab" id="leaflet" aria-controls="leaflet-map" aria-selected="false" tabindex="-1">Leaflet 1</button>
             <button role="tab" id="mapbox" aria-controls="mapbox-map" aria-selected="false" tabindex="-1">Mapbox GL JS</button>
         </div>
-        <div class="modes" role="radiogroup" aria-label="URL format">
+        <div class="modes" role="group" aria-label="Save map view">
+            <label><input type="checkbox" id="show-hash" checked>Show #hash</label>
             <label><input type="radio" name="format" value="center" checked>Center + zoom</label>
             <label><input type="radio" name="format" value="bounds">Bounds</label>
         </div>
-        <button id="reset">↺ Reset view</button>
+        <button id="reset" aria-label="Reset view" title="Reset view">↺ <span>Reset view</span></button>
     </div>
     <section>
         <div class="stage">
@@ -61,10 +67,28 @@
         <span>Leaflet zoom 12 = Mapbox zoom 11</span>
     </footer>
     <article>
-        <h2>Share a map view with a link</h2>
-        <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1 and Mapbox GL JS to compare the same location.</p>
-        <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
-        <p>The demo uses the URL alone. In your own app, map-track-pos can also remember the last view in <code>localStorage</code> and keep search filters in the same link. <a href="https://github.com/utilmind/map-track-pos#quick-start">Add map-track-pos to your map ↗</a></p>
+        <div>
+            <h2>Share a map view with a link</h2>
+            <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1 and Mapbox GL JS to compare the same location.</p>
+            <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
+            <p>Uncheck <strong>Show #hash</strong>, move the map and reload the page. The demo restores your view from <code>localStorage</code> without putting coordinates in the URL. Each map engine has its own storage key. <a href="https://github.com/utilmind/map-track-pos#quick-start">Add map-track-pos to your map ↗</a></p>
+        </div>
+        <div>
+            <h2 id="cities-title">Try a city in Bounds mode</h2>
+            <nav class="cities" aria-labelledby="cities-title">
+                <a href="#40.993513419208,-73.700272100091x40.400871849346,-74.259089900093">New York</a>
+                <a href="#49.038486889266,2.5274744179406x48.669310023527,2.1267040842654">Paris</a>
+                <a href="#52.752044467981,13.724080701987x52.212164153672,13.090329948448">Berlin</a>
+                <a href="#42.046825982159,12.682379363076x41.629307092236,12.281751722212">Rome</a>
+                <a href="#50.190210923475,14.599405003713x49.91363083673,14.291467719757">Prague</a>
+                <a href="#50.183273282208,30.242621740935x50.654105621433,30.770688794673">Kyiv</a>
+                <a href="#51.705656440013,0.14532558158911x51.270380069498,-0.35441371840358">London</a>
+                <a href="#59.480209227519,18.198228999961x59.171678753812,17.765875999968">Stockholm</a>
+                <a href="#52.499518725416,5.0683903000178x52.209433922676,4.7288558000228">Amsterdam</a>
+            </nav>
+            <h2>What is map-track-pos?</h2>
+            <p>Track and restore map position using the URL hash and <code>localStorage</code>. Supports Leaflet and Mapbox GL JS.</p>
+        </div>
     </article>
 </main>
 </body>

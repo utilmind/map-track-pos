@@ -32,7 +32,7 @@ test('only the hosted demo uses pinned jsDelivr with a local fallback', () => {
     ]) {
         const page = new URL(path, root);
         const html = readFileSync(page, 'utf8');
-        assert.ok(html.includes('href="demo.css' + suffix + '"'));
+        assert.ok(html.includes('href="demo.css' + suffix + '&amp;h='));
         assert.ok(html.includes('src="demo.js' + suffix + '&amp;h='));
         assert.ok(!html.includes('{{'));
         if (path === 'demo/index.html') {
