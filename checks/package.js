@@ -22,3 +22,18 @@ test('the release package exports both ES modules and their declarations', async
         assert.ok(readFileSync(new URL(paths.types, root)).length > 0);
     }
 });
+
+test('both demo pages version only local scripts and CSS and resolve the correct bundle', () => {
+    const { version } = JSON.parse(readFileSync(new URL('../package.json', root), 'utf8'));
+    const suffix = '?v=' + encodeURIComponent(version);
+    for (const [path, script] of [
+        ['../demo/index.html', '../dist/map-track-pos.js'],
+        ['demo/index.html', 'map-track-pos.js']
+    ]) {
+        const page = new URL(path, root);
+        const html = readFileSync(page, 'utf8');
+        const assets = Array.from(html.matchAll(/(?:src|href)="([^"]+\?v=[^"]+)"/g), match => match[1]);
+        assert.deepEqual(assets.sort(), [script, 'demo.js', 'demo.css'].map(file => file + suffix).sort());
+        assert.deepEqual(readFileSync(new URL(script, page)), readFileSync(new URL(pkg.jsdelivr, root)));
+    }
+});

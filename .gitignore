@@ -4,6 +4,7 @@ node_modules/
 .pnp.js
 
 # Build output
+/demo/index.html
 dist/
 build/
 out/

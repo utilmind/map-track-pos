@@ -8,7 +8,7 @@
 - Keep using `map-track-pos.js` for classic scripts. The readable file `map-track-pos.src.js` is now an ES module. If you loaded it with a classic script tag in 1.0.0, switch to `map-track-pos.js` or use a module import.
 - Existing Leaflet calls such as `map.restoreViewport([50, 30], 12, { storageName: 'city' })` still work. The equivalent new form is `map.restoreViewport([50, 30, 12], { storageKey: 'city' })`. If both keys are present, `storageKey` takes precedence.
 - Existing center/zoom and bounds links, the default `map-pos` key and timestamped storage entries keep their formats. The parser now rejects malformed fields instead of interpreting them as zero.
-- The [interactive demo](https://map-track-pos.utilmind.com/) replaces `demo-leaflet.html` and `demo-mapbox.html`. Update bookmarks to [demo/index.html](./demo/index.html) if you host the examples yourself.
+- The [interactive demo](https://map-track-pos.utilmind.com/) replaces `demo-leaflet.html` and `demo-mapbox.html`. For static hosting, upload the contents of `dist/demo/`. The demo uses the package version in local script and stylesheet URLs.
 
 ### Added
 

@@ -67,3 +67,20 @@ for (const file of ['LICENSE', 'README.md', 'CHANGELOG.md']) {
     await copyFile(file, 'dist/' + file);
 }
 await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n');
+
+// Keep the local demo URL and provide a flat directory for static hosting.
+const template = await readFile('demo/index.template.html', 'utf8');
+
+function demoPage(scriptPath) {
+    return template
+        .replaceAll('{{version}}', encodeURIComponent(manifest.version))
+        .replace('{{scriptPath}}', scriptPath);
+}
+
+await writeFile('demo/index.html', demoPage('../dist/map-track-pos.js'));
+await mkdir('dist/demo', { recursive: true });
+for (const file of ['demo.css', 'demo.js', 'preview.png']) {
+    await copyFile('demo/' + file, 'dist/demo/' + file);
+}
+await copyFile('dist/map-track-pos.js', 'dist/demo/map-track-pos.js');
+await writeFile('dist/demo/index.html', demoPage('map-track-pos.js'));

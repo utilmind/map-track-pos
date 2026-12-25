@@ -20,7 +20,7 @@ The map uses the first part of the hash. Everything from the first `&` onward be
 
 Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox).
 
-To run [the demo](./demo/index.html) locally, run these commands from the repository root, then visit [localhost:8000/demo/](http://localhost:8000/demo/).
+To run the demo locally, run these commands from the repository root, then visit [localhost:8000/demo/](http://localhost:8000/demo/).
 
 ```sh
 npm ci
@@ -32,7 +32,9 @@ The demo opens with Leaflet 2.0.0-beta.6. Pan the map, switch to Leaflet 1.9.4 o
 
 Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the saved area on a different screen. The demo detects the format from the first hash segment when you open a link. Switching formats updates the URL without moving the map.
 
-All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, keep `demo/` and `dist/` side by side. To serve the demo at the site root, copy the contents of `demo/` to the document root and place the built script at `dist/map-track-pos.js` under that root.
+All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, copy the **contents of `dist/demo/`** to the document root. Upload the assets first and replace `index.html` last. No path edits are needed.
+
+Edit [the HTML template](./demo/index.template.html) and run `npm run build` to regenerate both the local and deployable pages. The build appends `?v=<package version>` to the three local CSS and JavaScript URLs. Rebuilding the same version keeps the same URLs.
 
 ## Requirements
 
