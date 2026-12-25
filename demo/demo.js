@@ -226,11 +226,25 @@ copy.onclick = async () => {
     timer = setTimeout(() => { copy.textContent = 'Copy link'; }, 1600);
 };
 
+function startDemo() {
+    const engine = new URL(location.href).searchParams.get('engine');
+    activate(tabs.some(tab => tab.id === engine) ? engine : 'leaflet2', true);
+}
+
+const fallback = document.querySelector('script[data-fallback]')?.dataset.fallback;
 if (location.protocol === 'file:') {
     errorBox.textContent = 'Open this demo through a web server (HTTP or HTTPS). OpenStreetMap tiles may be blocked for local files.';
     errorBox.hidden = false;
     document.querySelectorAll('button, input').forEach(control => control.disabled = true);
+} else if (!window.MapTrackPos && fallback) {
+    const script = document.createElement('script');
+    script.src = fallback;
+    script.onload = startDemo;
+    script.onerror = () => {
+        errorBox.textContent = 'Could not load map-track-pos. Please reload the page.';
+        errorBox.hidden = false;
+    };
+    document.head.append(script);
 } else {
-    const engine = new URL(location.href).searchParams.get('engine');
-    activate(tabs.some(tab => tab.id === engine) ? engine : 'leaflet2', true);
+    startDemo();
 }

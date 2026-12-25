@@ -23,7 +23,7 @@ test('the release package exports both ES modules and their declarations', async
     }
 });
 
-test('both demo pages version only local scripts and CSS and resolve the correct bundle', () => {
+test('only the hosted demo uses pinned jsDelivr with a local fallback', () => {
     const { version } = JSON.parse(readFileSync(new URL('../package.json', root), 'utf8'));
     const suffix = '?v=' + encodeURIComponent(version);
     for (const [path, script] of [
@@ -32,8 +32,16 @@ test('both demo pages version only local scripts and CSS and resolve the correct
     ]) {
         const page = new URL(path, root);
         const html = readFileSync(page, 'utf8');
-        const assets = Array.from(html.matchAll(/(?:src|href)="([^"]+\?v=[^"]+)"/g), match => match[1]);
-        assert.deepEqual(assets.sort(), [script, 'demo.js', 'demo.css'].map(file => file + suffix).sort());
+        assert.ok(html.includes('href="demo.css' + suffix + '"'));
+        assert.ok(html.includes('src="demo.js' + suffix + '&amp;h='));
+        assert.ok(!html.includes('{{'));
+        if (path === 'demo/index.html') {
+            assert.ok(html.includes(`src="https://cdn.jsdelivr.net/npm/map-track-pos@${version}/map-track-pos.js"`));
+            assert.ok(html.includes(`data-fallback="${script}${suffix}"`));
+        } else {
+            assert.ok(html.includes(`src="${script}${suffix}"`));
+            assert.ok(!html.includes('data-fallback') && !html.includes('/npm/map-track-pos@'));
+        }
         assert.deepEqual(readFileSync(new URL(script, page)), readFileSync(new URL(pkg.jsdelivr, root)));
     }
 });

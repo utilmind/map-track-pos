@@ -22,8 +22,8 @@
     <link rel="stylesheet" href="demo.css?v={{version}}">
     <script defer src="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.js"></script>
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script defer src="{{scriptPath}}?v={{version}}"></script>
-    <script defer src="demo.js?v={{version}}"></script>
+    <script defer src="{{scriptPath}}"{{fallback}}></script>
+    <script defer src="demo.js?v={{version}}&amp;h={{demoHash}}"></script>
 </head>
 <body>
 <main>

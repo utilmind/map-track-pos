@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import ts from 'typescript';
 
@@ -71,16 +72,25 @@ await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n');
 // Keep the local demo URL and provide a flat directory for static hosting.
 const template = await readFile('demo/index.template.html', 'utf8');
 
-function demoPage(scriptPath) {
+// Demo changes can ship between npm releases.
+const demoHash = createHash('sha256').update(await readFile('demo/demo.js')).digest('hex').slice(0, 10);
+
+function demoPage(hosted = false) {
+    const version = encodeURIComponent(manifest.version);
+    const local = 'map-track-pos.js?v=' + version;
     return template
-        .replaceAll('{{version}}', encodeURIComponent(manifest.version))
-        .replace('{{scriptPath}}', scriptPath);
+        .replaceAll('{{version}}', version)
+        .replace('{{demoHash}}', demoHash)
+        .replace('{{scriptPath}}', hosted
+            ? `https://cdn.jsdelivr.net/npm/${manifest.name}@${version}/map-track-pos.js`
+            : '../dist/' + local)
+        .replace('{{fallback}}', hosted ? ` data-fallback="${local}"` : '');
 }
 
-await writeFile('demo/index.html', demoPage('../dist/map-track-pos.js'));
+await writeFile('demo/index.html', demoPage());
 await mkdir('dist/demo', { recursive: true });
 for (const file of ['demo.css', 'demo.js', 'preview.png']) {
     await copyFile('demo/' + file, 'dist/demo/' + file);
 }
 await copyFile('dist/map-track-pos.js', 'dist/demo/map-track-pos.js');
-await writeFile('dist/demo/index.html', demoPage('map-track-pos.js'));
+await writeFile('dist/demo/index.html', demoPage(true));

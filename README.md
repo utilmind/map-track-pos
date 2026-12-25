@@ -36,7 +36,7 @@ Select **Center + zoom** to share a fixed zoom level or **Bounds** to fit the sa
 
 All three tabs use OpenStreetMap raster tiles. The demo uses Mapbox GL JS 1.13.3 with a custom style, so no Mapbox token is required. For static hosting, copy the **contents of `dist/demo/`** to the document root. Upload the assets first and replace `index.html` last. No path edits are needed.
 
-Edit [the HTML template](./demo/index.template.html) and run `npm run build` to regenerate both the local and deployable pages. The build appends `?v=<package version>` to the three local CSS and JavaScript URLs. Rebuilding the same version keeps the same URLs.
+Edit [the HTML template](./demo/index.template.html) and run `npm run build` to regenerate both pages. The local demo uses the bundle in `dist/`. The hosted demo loads the exact package version from jsDelivr and falls back to the adjacent `map-track-pos.js` if the CDN script fails. Local assets use the package version for cache invalidation. The URL for `demo.js` also includes a content hash so demo updates can ship between releases.
 
 ## Requirements
 
