@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import * as gl from 'maplibre-gl'
 import { createGLHelpers } from 'map-track-pos'
-import { chromium } from 'playwright-core'
+import { launchBrowser } from './browser.js'
 
 test('MapLibre parses shared links into native bounds without modifying the ES module', () => {
     const helpers = createGLHelpers(gl)
@@ -50,20 +49,10 @@ function closeTo(actual, expected) {
 }
 
 test('MapLibre WebGL', { timeout: 60000 }, async t => {
-    const executablePath = process.env.CHROME_PATH || chromium.executablePath()
-    let browser
-    try {
-        browser = await chromium.launch((process.env.CHROME_PATH || existsSync(executablePath))
-            ? { executablePath }
-            : { channel: 'chrome' })
-    } catch (error) {
-        if (process.env.npm_lifecycle_event === 'test' && !process.env.CHROME_PATH &&
-            /distribution .* is not found|executable doesn't exist/i.test(error.message)) {
-            return t.skip('Install Chrome or set CHROME_PATH and run npm run test:maplibre')
-        }
-        throw error
+    const browser = await launchBrowser(t)
+    if (!browser) {
+        return
     }
-    t.after(() => browser.close())
 
     async function openMap(t) {
         const page = await browser.newPage({ deviceScaleFactor: 2 })

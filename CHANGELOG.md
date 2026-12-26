@@ -17,6 +17,11 @@
 - On flat Web Mercator maps, MapLibre and Mapbox now calculate north-up bounds at zero pitch without moving the camera or firing extra map events. The calculation accounts for canvas size and padding. For other reported projections or an unmeasurable canvas, the plugin uses the current bounds.
 - Existing Mapbox registrations, URL formats and stored views remain compatible. MapLibre and Mapbox use the same viewport format.
 
+### Fixed
+
+- Switching tabs while the first map is loading now restores the requested view and scale instead of opening the default location.
+- Toggling **Show #hash** preserves the original bounds of a shared link or city until the map moves.
+
 ## 1.1.1 — 2026-12-25
 
 - Reorganized the README around installation, examples and the API reference. Moved development and release instructions to [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.1.1/CONTRIBUTING.md).

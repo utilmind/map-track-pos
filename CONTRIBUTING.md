@@ -57,6 +57,10 @@ npm run size
 
 `npm test` rebuilds with type checking, runs the core tests and checks the package, both Leaflet versions in jsdom, React rendering and cleanup, and MapLibre. Check the live Mapbox integration in the demo.
 
+### Demo regression tests
+
+Run `npm run test:demo` to rebuild and test the generated demo in headless Chromium. The tests use local Leaflet and MapLibre libraries, intercept network requests and deliberately delay the first engine to exercise early tab switches. They also cover shared storage, exact bounds, hash precedence and lazy loading.
+
 ### MapLibre regression tests
 
 Run `npm run test:maplibre` to rebuild and run just the MapLibre checks. They compile a TypeScript consumer against the generated declarations and parse links with the real MapLibre ES module. The WebGL tests run in headless Chromium using Playwright Core, local scripts and an empty style. They need no running server, CDN, tiles or access token.

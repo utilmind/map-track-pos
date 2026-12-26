@@ -8,7 +8,8 @@ const hashField = document.querySelector('#hash')
 const copy = document.querySelector('#copy')
 // A shared URL wins even over a save from the last five seconds.
 const restoreKey = hash ? false : key
-const fromGL = savedEngine === 'maplibre' || savedEngine === 'mapbox'
+const sourceEngine = hash ? initialEngine : savedEngine
+const fromGL = sourceEngine === 'maplibre' || sourceEngine === 'mapbox'
 let hashSuffix = ''
 const errorBox = document.querySelector('#error')
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -17,7 +18,8 @@ const home = { lat: 50.4501, lng: 30.5234, zoom: 12 }
 const maps = new Map()
 const glHelpers = new Map()
 let active
-let restoredBounds = false
+let sharedBounds
+let fittedView
 let view = home
 const formats = document.querySelectorAll('input[name="format"]')
 let isCenterZoom = centerZoom
@@ -46,7 +48,7 @@ function readView() {
 }
 
 // Serialize on moveend so the format can change while a map is open.
-function publish(sharedBounds) {
+function publish() {
     if (!active) {
         return
     }
@@ -55,16 +57,18 @@ function publish(sharedBounds) {
     if (url.hash) {
         hashSuffix = url.hash.match(/&.*/)?.[0] || ''
     }
-    const map = maps.get(active)
-    const gl = glHelpers.get(active)
-    const info = gl ? gl.getViewportInfo(map, isCenterZoom ? 0 : -1) : map.getViewportInfo(!isCenterZoom)
-    const serialized = info && info.toString(isCenterZoom)
-    if (!serialized) {
-        return
+    let value = isCenterZoom ? undefined : sharedBounds
+    if (!value) {
+        const map = maps.get(active)
+        const gl = glHelpers.get(active)
+        const info = gl ? gl.getViewportInfo(map, isCenterZoom ? 0 : -1) : map.getViewportInfo(!isCenterZoom)
+        value = info && info.toString(isCenterZoom)
+        if (!value) {
+            return
+        }
     }
 
     // Use the same viewport for storage and the URL, excluding unrelated hash fields.
-    const value = sharedBounds?.replace(/^#/, '') || serialized
     url.hash = showHash.checked ? value + hashSuffix : ''
     hashField.value = showHash.checked ? url.hash : value
     try {
@@ -84,9 +88,18 @@ function publish(sharedBounds) {
 function registerMap(engine, map) {
     maps.set(engine, map)
     map.on('moveend', () => {
-        if (active === engine) {
-            publish()
+        if (active !== engine) {
+            return
         }
+        // A resize or stop can emit moveend without changing the camera.
+        if (sharedBounds) {
+            const current = readView()
+            if (Object.keys(current).every(key => current[key] === fittedView[key])) {
+                return
+            }
+            sharedBounds = undefined
+        }
+        publish()
     })
 }
 
@@ -94,7 +107,9 @@ function openLeaflet(engine, api, initial) {
     let leaflet = maps.get(engine)
     if (!leaflet) {
         const MapClass = api.LeafletMap || api.Map
-        leaflet = new MapClass(engine + '-map', { zoomSnap: 0, minZoom: 1, maxZoom: 19 })
+        // Allow GL zoom zero until the saved zoom has been converted to Leaflet's scale.
+        const convertZoom = initial && centerZoom && fromGL
+        leaflet = new MapClass(engine + '-map', { zoomSnap: 0, minZoom: convertZoom ? 0 : 1, maxZoom: 19 })
         leaflet.attributionControl.setPosition('bottomleft')
         new api.TileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet)
         if (initial) {
@@ -103,10 +118,15 @@ function openLeaflet(engine, api, initial) {
                 track: false, animate: false, isCenterZoom,
                 padding: isCenterZoom ? [0, 0] : [1, 1]
             })
-            if (isCenterZoom && fromGL && leaflet.isViewportRestored === 'storage') {
-                leaflet.setZoom(leaflet.getZoom() + 1, { animate: false })
+            if (convertZoom) {
+                if (leaflet.isViewportRestored) {
+                    leaflet.setZoom(leaflet.getZoom() + 1, { animate: false })
+                }
+                leaflet.setMinZoom(1)
             }
-            restoredBounds = !isCenterZoom && leaflet.isViewportRestored
+            if (!centerZoom && leaflet.isViewportRestored) {
+                sharedBounds = position.replace(/^#/, '')
+            }
         }
         registerMap(engine, leaflet)
     }
@@ -141,7 +161,7 @@ function openGL(engine, api, initial) {
         const start = initial
             ? gl.restoreViewport(camera, isCenterZoom, restoreKey, !hash)
             : camera
-        if (start.restored === 'storage' && !fromGL && !start.bounds) {
+        if (start.restored && sourceEngine && !fromGL && !start.bounds) {
             --start.zoom
         }
         map = new api.Map({
@@ -157,8 +177,8 @@ function openGL(engine, api, initial) {
         })
         map.addControl(new api.NavigationControl(), 'top-left')
         if (start.bounds) {
-            restoredBounds = true
             applyGLBounds(map, gl, start)
+            sharedBounds = position.replace(/^#/, '')
         }
         glHelpers.set(engine, gl)
         registerMap(engine, map)
@@ -210,7 +230,7 @@ async function loadLibrary(engine) {
     return global ? window[global] : api
 }
 
-async function activate(engine, initial = false) {
+async function activate(engine) {
     requested = engine
     if (active === engine) {
         return
@@ -230,6 +250,8 @@ async function activate(engine, initial = false) {
         if (requested !== engine || active === engine) {
             return
         }
+        // The first engine that finishes opening owns the initial restore.
+        const initial = maps.size === 0
         if (isGL) {
             openGL(engine, api, initial)
         } else {
@@ -252,10 +274,11 @@ async function activate(engine, initial = false) {
         return
     }
 
-    // Fitting a different aspect ratio reveals extra ground. Keep the original
-    // bounds link until the user actually changes the view.
     stage.setAttribute('aria-busy', 'false')
-    publish(initial && restoredBounds ? position : undefined)
+    if (sharedBounds) {
+        fittedView = readView()
+    }
+    publish()
 }
 
 tabs.forEach((tab, index) => {
@@ -291,8 +314,10 @@ document.querySelector('.cities').onclick = event => {
         map.fitBounds(bounds, { animate: false, padding: [1, 1] })
     }
 
-    // Keep the original bounds even if the screen shows a wider area.
-    publish(link.hash)
+    // Fitting the city can reveal extra ground on a wider screen.
+    sharedBounds = link.hash.slice(1)
+    fittedView = readView()
+    publish()
     stage.scrollIntoView({ block: 'nearest' })
 }
 
@@ -320,7 +345,7 @@ copy.onclick = async () => {
 }
 
 function startDemo() {
-    activate(initialEngine, true)
+    activate(initialEngine)
 }
 
 const fallback = document.querySelector('script[data-fallback]')?.dataset.fallback
