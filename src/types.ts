@@ -80,7 +80,14 @@ export interface LeafletBounds {
 }
 
 export interface LeafletMap extends BaseMap {
-    getPitch?: never
+    _mtpStop?: () => void
+
+    // Optional hooks installed by the leaflet-rotate entry point.
+    _mtpRead?(view: ViewInfo, straight: boolean): LeafletBounds | undefined
+
+    _mtpApply?(view: MapViewport, options: ClassicOptions): boolean
+
+    _mtpWatch?(save: () => void): (() => void) | undefined
 
     getBounds(): LeafletBounds
 
@@ -97,11 +104,8 @@ export interface ClassicOptions extends ViewportOptions {
 }
 
 export interface ClassicLeafletMap extends LeafletMap, TrackingState {
-    _mapTrackPosHandler?: () => void
     _viewRestored?: string | false
     isViewportRestored: string | false
-
-    once(event: 'unload', listener: () => void): unknown
 
     fitBounds(bounds: unknown, options: ClassicOptions): this
 

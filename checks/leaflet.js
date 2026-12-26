@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import { JSDOM } from 'jsdom'
-import { bindViewport, installLeaflet } from 'map-track-pos'
+import { bindViewport, installLeaflet, trackMapViewport } from 'map-track-pos'
 
 // Both libraries inspect the DOM at import time. No tiles or network access are needed.
 const dom = new JSDOM('', { url: 'https://example.org/map/', pretendToBeVisual: true })
@@ -59,6 +59,45 @@ for (const [name, api, MapClass] of [
             trackResize: false
         })
     }
+
+    function createRotatableMap(t) {
+        const map = createMap(createContainer(t))
+        // Model the extra methods without requiring the rotation plugin in the test suite.
+        map.getBearing = () => 45
+        map.getPitch = () => 30
+        return map
+    }
+
+    test(name + ' with rotation methods restores a Leaflet center and detaches on unload', t => {
+        window.location.hash = '#50,30,9z,45b,30p&filter=1'
+        const map = createRotatableMap(t)
+        bindViewport(map)
+        assert.ok(map.getCenter().equals([50, 30]))
+        assert.equal(map.getZoom(), 9)
+        map.setView([48, 12], 7, { animate: false })
+        assert.equal(window.location.hash, '#48,12,7z&filter=1')
+        map.remove()
+
+        const read = t.mock.method(map, 'getCenter')
+        window.dispatchEvent(new window.Event('beforeunload'))
+        map.fire('moveend')
+        assert.equal(read.mock.callCount(), 0)
+    })
+
+    test(name + ' with rotation methods keeps Leaflet bounds in classic and manual tracking', t => {
+        window.location.hash = '#51,29x49,31'
+        const map = createRotatableMap(t)
+        map.restoreViewport([0, 0, 1], { isCenterZoom: false })
+        assert.ok(map.getBounds().contains([51, 29]))
+        map.setZoom(9, { animate: false })
+        const nw = map.getBounds().getNorthWest()
+        const se = map.getBounds().getSouthEast()
+        const expected = nw.lat + ',' + nw.lng + 'x' + se.lat + ',' + se.lng
+        assert.equal(window.location.hash, '#' + expected)
+        trackMapViewport(map, { mode: 'bounds', storageKey: 'manual', syncHash: false })
+        assert.equal(window.localStorage.getItem('manual').split('|')[0], expected)
+        map.remove()
+    })
 
     test(name + ' restores a link, tracks moves and reopens the saved view', t => {
         const container = createContainer(t)

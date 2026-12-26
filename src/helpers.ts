@@ -25,6 +25,11 @@ const storagePriorityMs = 5000
 // Shared helpers
 // ==============
 
+// Leaflet rotation plugins can also provide getPitch() and getBearing().
+export function isGLMap(map: ViewportMap): map is GLMap {
+    return 'jumpTo' in map && typeof map.jumpTo === 'function'
+}
+
 // Hidden map tabs must not overwrite the visible map's position.
 export function isVisible(el: { offsetWidth: number } | null) {
     return !!el && el.offsetWidth > 0
@@ -217,7 +222,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
         }
     }
 
-    if (!leaflet) {
+    if (!leaflet || lastTag) {
         view.bearing = bearing
         view.pitch = pitch
     }
@@ -299,7 +304,7 @@ export function getViewportInfo(
             isMoved: lastView && (center.lat !== lastView.lat || center.lng !== lastView.lng || zoom !== lastView.zoom),
         }
 
-        if (map.getPitch !== undefined) {
+        if (isGLMap(map)) {
             glMap = map
             if (needBounds) {
                 bounds = view.bounds = map.getBounds()
@@ -309,8 +314,12 @@ export function getViewportInfo(
             }
             view.bearing = map.getBearing()
             view.pitch = map.getPitch()
-        } else if (needBounds) {
-            const corners = map.getBounds()
+        } else {
+            const flat = map._mtpRead?.(view, needBounds === -1)
+            if (!needBounds) {
+                return view
+            }
+            const corners = flat || map.getBounds()
             const nw = corners.getNorthWest()
             const se = corners.getSouthEast()
 
@@ -392,6 +401,28 @@ export function trackViewport(
     }
 
     return view
+}
+
+// Each binding owns its listeners, including any pending rotation updates.
+export function watchViewport(map: ViewportMap, save: () => void) {
+    const gl = isGLMap(map)
+    const endEvent = gl ? 'remove' : 'unload'
+    const stop = gl ? undefined : map._mtpWatch?.(save)
+
+    function dispose() {
+        stop?.()
+        if (!gl && map._mtpStop === dispose) {
+            map._mtpStop = undefined
+        }
+        map.off('moveend', save)
+        map.off(endEvent, dispose)
+        window.removeEventListener('beforeunload', save)
+    }
+
+    map.on('moveend', save)
+    map.on(endEvent, dispose)
+    window.addEventListener('beforeunload', save)
+    return dispose
 }
 
 function readStoredViewport(key?: StorageKey) {

@@ -168,6 +168,7 @@ test('Mapbox serializes both current and restored NE/SW bounds', () => {
     const restored = api.getViewportInfo(hash)
     assert.equal(restored.toString(), hash)
     map.setView([0, 0], 0)
+    map.jumpTo = () => assert.fail('reading GL bounds moved the camera')
     map.getPitch = map.getBearing = () => 0
     map.getBounds = () => restored.bounds
     const current = api.getViewportInfo(map, true)

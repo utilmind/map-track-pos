@@ -35,13 +35,20 @@ test('the classic API matches the standalone ES module and accepts extensions', 
     }
 })
 
-test('the release package exports both ES modules and their declarations', async () => {
+test('the release package exports the ES modules and their declarations', async () => {
+    assert.ok(pkg.files.includes('map-track-pos.leaflet-rotate.js'))
     for (const file of ['types.d.ts', 'leaflet.d.ts', 'gl.d.ts']) {
         assert.ok(pkg.files.includes(file))
         assert.ok(readFileSync(new URL(file, root)).length > 0)
     }
-    for (const [entry, exported] of [['.', 'bindViewport'], ['./react', 'useMapTrackPos']]) {
+    for (const [entry, exported] of [
+        ['.', 'bindViewport'],
+        ['./react', 'useMapTrackPos'],
+        ['./leaflet-rotate', 'installLeafletRotate']
+    ]) {
         const paths = pkg.exports[entry]
+        assert.ok(pkg.files.includes(paths.import.slice(2)))
+        assert.ok(pkg.files.includes(paths.types.slice(2)))
         const module = await import(new URL(paths.import, root))
         assert.equal(typeof module[exported], 'function')
         assert.ok(readFileSync(new URL(paths.types, root)).length > 0)
@@ -80,6 +87,28 @@ test('both demo builds pair the four tabs with their panels and load the tested 
         }
         const moduleUrl = document.getElementById('maplibre').dataset.src
         assert.ok(moduleUrl.includes('/maplibre-gl@' + devDependencies['maplibre-gl'] + '/dist/'))
+        const rotation = document.getElementById('rotate')
+        assert.ok(rotation.dataset.plugin.includes('/leaflet-rotate@' + devDependencies['leaflet-rotate'] + '/dist/'))
+        const adapter = new URL(rotation.dataset.adapter, new URL(path, root))
+        assert.deepEqual(readFileSync(adapter), readFileSync(new URL('leaflet-rotate.js', root)))
+    }
+})
+
+test('only the official demo domain loads Google Tag Manager', () => {
+    // jsdom runs inline scripts without fetching external resources.
+    const html = readFileSync(new URL('demo/index.html', root), 'utf8')
+    for (const url of ['http://map-track-pos/demo/', 'https://example.org/', 'https://map-track-pos.utilmind.com/']) {
+        const { window } = new JSDOM(html, { url, runScripts: 'dangerously' })
+        const tags = window.document.head.querySelectorAll('script[src*="googletagmanager.com"]')
+        if (url === 'https://map-track-pos.utilmind.com/') {
+            assert.equal(tags.length, 1)
+            assert.equal(tags[0].src, 'https://www.googletagmanager.com/gtm.js?id=GTM-PDS273RW')
+            assert.equal(window.dataLayer[0][0], 'js')
+        } else {
+            assert.equal(tags.length, 0)
+            assert.equal(window.dataLayer, undefined)
+        }
+        window.close()
     }
 })
 

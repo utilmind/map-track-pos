@@ -1,7 +1,7 @@
 'use strict'
 
 const {
-    tabs, stage, showHash, prefix, key, engine: initialEngine, savedEngine,
+    tabs, stage, showHash, rotate, prefix, key, engine: initialEngine, savedEngine,
     hash, position, centerZoom, select, updateFormat
 } = window.demoState
 const hashField = document.querySelector('#hash')
@@ -24,6 +24,20 @@ let view = home
 const formats = document.querySelectorAll('input[name="format"]')
 let isCenterZoom = centerZoom
 
+const rotation = rotate.closest('.rotation')
+rotation.onpointerenter = () => rotation.classList.remove('dismissed')
+rotation.addEventListener('focusin', () => rotation.classList.remove('dismissed'))
+rotation.onkeydown = event => {
+    if (event.key === 'Escape') {
+        rotation.classList.add('dismissed')
+    }
+}
+rotation.querySelector('button').onclick = () => rotation.classList.remove('dismissed')
+rotate.onchange = () => {
+    rotation.classList.add('dismissed')
+    activate(stage.dataset.engine, true)
+}
+
 showHash.onchange = () => {
     updateFormat(isCenterZoom)
     publish()
@@ -39,21 +53,27 @@ formats.forEach(input => input.onchange = () => {
 // Both GL engines start at 512 px, so their equivalent zoom is one less.
 function readView() {
     const map = maps.get(active)
-    const { lat, lng } = map.getCenter()
-    const zoom = map.getZoom()
-    if (glHelpers.has(active)) {
-        return { lat, lng, zoom: zoom + 1, bearing: map.getBearing(), pitch: map.getPitch() }
+    if (!glHelpers.has(active)) {
+        // The rotation adapter reports bearings in the same convention as GL.
+        const { lat, lng, zoom, bearing, pitch } = map.getViewportInfo()
+        return { lat, lng, zoom, bearing, pitch }
     }
-    return { lat, lng, zoom }
+    const { lat, lng } = map.getCenter()
+    return { lat, lng, zoom: map.getZoom() + 1, bearing: map.getBearing(), pitch: map.getPitch() }
 }
 
-// Serialize on moveend so the format can change while a map is open.
+// Use the same serializer for camera changes and toolbar actions.
 function publish() {
     if (!active) {
         return
     }
     const url = new URL(location.href)
     url.searchParams.set('engine', active)
+    if (rotate.checked) {
+        url.searchParams.set('rotate', '1')
+    } else {
+        url.searchParams.delete('rotate')
+    }
     if (url.hash) {
         hashSuffix = url.hash.match(/&.*/)?.[0] || ''
     }
@@ -61,7 +81,8 @@ function publish() {
     if (!value) {
         const map = maps.get(active)
         const gl = glHelpers.get(active)
-        const info = gl ? gl.getViewportInfo(map, isCenterZoom ? 0 : -1) : map.getViewportInfo(!isCenterZoom)
+        const bounds = isCenterZoom ? 0 : -1
+        const info = gl ? gl.getViewportInfo(map, bounds) : map.getViewportInfo(bounds)
         value = info && info.toString(isCenterZoom)
         if (!value) {
             return
@@ -75,6 +96,7 @@ function publish() {
         localStorage.setItem(key, value + '|' + Date.now())
         localStorage.setItem(prefix + 'engine', active)
         localStorage.setItem(prefix + 'showHash', String(showHash.checked))
+        localStorage.setItem(prefix + 'rotate', String(rotate.checked))
     } catch {
         if (!showHash.checked) {
             hashField.value = 'Storage unavailable'
@@ -85,22 +107,49 @@ function publish() {
     }
 }
 
+function cameraChanged(current) {
+    return Object.keys(current).some(key => current[key] !== fittedView[key])
+}
+
 function registerMap(engine, map) {
     maps.set(engine, map)
-    map.on('moveend', () => {
-        if (active !== engine) {
+
+    function save() {
+        if (active !== engine || maps.get(engine) !== map) {
             return
         }
         // A resize or stop can emit moveend without changing the camera.
         if (sharedBounds) {
-            const current = readView()
-            if (Object.keys(current).every(key => current[key] === fittedView[key])) {
+            if (!cameraChanged(readView())) {
                 return
             }
             sharedBounds = undefined
         }
         publish()
-    })
+    }
+
+    map.on('moveend', save)
+    if (engine.startsWith('leaflet') && map.options.rotate) {
+        // A compass gesture can change both angles without a moveend.
+        let timer
+        map.on('rotate pitch', () => {
+            clearTimeout(timer)
+            timer = setTimeout(save, 100)
+        })
+        map.once('unload', () => clearTimeout(timer))
+    }
+}
+
+function orient(map, camera) {
+    if (map.options.rotate) {
+        const { bearing = 0, pitch = 0 } = camera
+        if (map.getViewportInfo().bearing !== bearing) {
+            map.setBearing(-bearing)
+        }
+        if (map.getPitch() !== pitch) {
+            map.setPitch(pitch)
+        }
+    }
 }
 
 function openLeaflet(engine, api, initial) {
@@ -109,7 +158,13 @@ function openLeaflet(engine, api, initial) {
         const MapClass = api.LeafletMap || api.Map
         // Allow GL zoom zero until the saved zoom has been converted to Leaflet's scale.
         const convertZoom = initial && centerZoom && fromGL
-        leaflet = new MapClass(engine + '-map', { zoomSnap: 0, minZoom: convertZoom ? 0 : 1, maxZoom: 19 })
+        const enabled = rotate.checked
+        leaflet = new MapClass(engine + '-map', {
+            zoomSnap: 0, minZoom: convertZoom ? 0 : 1, maxZoom: 19,
+            rotate: enabled, rotateControl: enabled && { closeOnZeroBearing: false },
+            touchRotate: enabled, touchPitch: enabled,
+            shiftKeyRotate: enabled, pitchDrag: enabled
+        })
         leaflet.attributionControl.setPosition('bottomleft')
         new api.TileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet)
         if (initial) {
@@ -134,6 +189,10 @@ function openLeaflet(engine, api, initial) {
         leaflet.invalidateSize({ pan: false })
         // Reset the center directly to avoid rounding a pan to whole pixels.
         leaflet.setView([view.lat, view.lng], view.zoom, { reset: true, animate: false })
+        orient(leaflet, view)
+    }
+    if (!rotate.checked && sharedBounds) {
+        sharedBounds = sharedBounds.split(',').slice(0, 3).join(',')
     }
 }
 
@@ -190,6 +249,8 @@ function openGL(engine, api, initial) {
 
 const assets = new Map()
 let requested
+let initialized = false
+let leafletQueue = Promise.resolve()
 
 // Share pending requests across rapid tab switches. A failed asset can be retried.
 function loadAsset(url, engine) {
@@ -216,42 +277,102 @@ function loadAsset(url, engine) {
     return assets.get(url)
 }
 
+async function loadScript(src, global) {
+    if (!global) {
+        return import(src)
+    }
+    await loadAsset(src)
+    return window[global]
+}
+
+const rotationInstalled = new Set()
+
+async function loadLeaflet(engine, src, global, enabled) {
+    const api = await loadScript(src, global)
+    if (enabled && !rotationInstalled.has(engine)) {
+        // leaflet-rotate reads window.L at evaluation time. Run it once per Leaflet
+        // namespace and restore the previous global before loading the next tab.
+        const adapter = await import(rotate.dataset.adapter)
+        const previous = window.L
+        try {
+            window.L = api
+            await loadAsset(rotate.dataset.plugin + '#' + engine)
+            adapter.installLeafletRotate(api)
+            rotationInstalled.add(engine)
+        } finally {
+            if (previous) {
+                window.L = previous
+            } else {
+                delete window.L
+            }
+        }
+    }
+    return api
+}
+
 async function loadLibrary(engine) {
     const { src, global } = document.getElementById(engine).dataset
     // Each distribution pairs its JS entry point with a matching stylesheet.
     const style = loadAsset(src.replace(/\.m?js$/, '.css'), engine)
-    const script = global ? loadAsset(src) : import(src)
+    let script
+    if (engine.startsWith('leaflet')) {
+        const enabled = rotate.checked
+        script = leafletQueue.then(() => loadLeaflet(engine, src, global, enabled))
+        leafletQueue = script.catch(() => undefined)
+    } else {
+        script = loadScript(src, global)
+    }
 
     // Leaflet 1 and 2 share class names, so only the active stylesheet may apply.
     for (const css of document.querySelectorAll('link[data-engine]')) {
         css.media = css.dataset.engine === engine ? 'all' : 'not all'
     }
     const [api] = await Promise.all([script, style])
-    return global ? window[global] : api
+    return api
 }
 
-async function activate(engine) {
-    requested = engine
-    if (active === engine) {
+async function activate(engine, rebuild = false) {
+    if (active === engine && !rebuild) {
         return
     }
+    const request = {}
+    requested = request
 
     if (active) {
-        maps.get(active).stop()
+        const previous = active
+        const current = maps.get(active)
+        current.stop()
         view = readView()
+        if (sharedBounds && cameraChanged(view)) {
+            sharedBounds = undefined
+        }
+        // A hidden, pitched Leaflet map can stall when its container regains its size.
+        // Keep the library cached, but recreate the map from the shared camera.
         active = null
+        if (!glHelpers.has(previous) && current.options.rotate) {
+            // leaflet-rotate attaches drag listeners outside Leaflet's handler registry.
+            // Detach them before the next map reuses this container.
+            current.shiftKeyRotate.disable()
+            current.remove()
+            maps.delete(previous)
+        }
     }
     select(engine)
     stage.setAttribute('aria-busy', 'true')
     errorBox.hidden = true
     const isGL = engine === 'maplibre' || engine === 'mapbox'
     try {
+        const existing = maps.get(engine)
+        if (!isGL && existing && existing.options.rotate !== rotate.checked) {
+            existing.remove()
+            maps.delete(engine)
+        }
         const api = await loadLibrary(engine)
-        if (requested !== engine || active === engine) {
+        if (requested !== request) {
             return
         }
         // The first engine that finishes opening owns the initial restore.
-        const initial = maps.size === 0
+        const initial = !initialized
         if (isGL) {
             openGL(engine, api, initial)
         } else {
@@ -261,8 +382,9 @@ async function activate(engine) {
             openLeaflet(engine, api, initial)
         }
         active = engine
+        initialized = true
     } catch (error) {
-        if (requested !== engine) {
+        if (requested !== request) {
             return
         }
         stage.setAttribute('aria-busy', 'false')
@@ -311,6 +433,7 @@ document.querySelector('.cities').onclick = event => {
         applyGLBounds(map, gl, gl.getViewportInfo(link.hash))
     } else {
         const bounds = link.hash.slice(1).split('x').map(pair => pair.split(',').map(Number))
+        orient(map, home)
         map.fitBounds(bounds, { animate: false, padding: [1, 1] })
     }
 
@@ -325,8 +448,9 @@ document.querySelector('#reset').onclick = () => {
     const map = maps.get(active)
     if (glHelpers.has(active)) {
         map.jumpTo({ center: [home.lng, home.lat], zoom: home.zoom - 1, bearing: 0, pitch: 0 })
-    } else {
-        map?.setView([home.lat, home.lng], home.zoom, { reset: true, animate: false })
+    } else if (map) {
+        orient(map, home)
+        map.setView([home.lat, home.lng], home.zoom, { reset: true, animate: false })
     }
 }
 

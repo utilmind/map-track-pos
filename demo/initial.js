@@ -3,15 +3,18 @@ window.demoState = (() => {
     const tabs = [...document.querySelectorAll('[role=tab]')]
     const stage = document.querySelector('.stage')
     const showHash = document.querySelector('#show-hash')
+    const rotate = document.querySelector('#rotate')
     const prefix = 'map-track-pos.demo.'
     const key = prefix + 'pos'
-    const requested = new URL(location.href).searchParams.get('engine')
+    const params = new URL(location.href).searchParams
+    const requested = params.get('engine')
     const hash = location.hash.split('&', 1)[0]
     let savedEngine, stored, preference
 
     try {
         savedEngine = localStorage.getItem(prefix + 'engine')
         preference = localStorage.getItem(prefix + 'showHash')
+        rotate.checked = localStorage.getItem(prefix + 'rotate') === 'true'
         stored = localStorage.getItem(key)
         // Older demos remembered the engine only in storage-only mode.
         if (!stored && savedEngine && tabs.some(tab => tab.id === savedEngine)) {
@@ -26,10 +29,14 @@ window.demoState = (() => {
 
     const engine = tabs.find(tab => tab.id === (requested || savedEngine))?.id || 'leaflet2'
     const position = hash || stored?.split('|')[0] || ''
+    if (params.has('rotate')) {
+        rotate.checked = params.get('rotate') === '1'
+    }
     showHash.checked = Boolean(hash) || (preference === null ? !savedEngine : preference !== 'false')
 
     function select(engine) {
         stage.dataset.engine = engine
+        rotate.closest('.rotation').hidden = !engine.startsWith('leaflet')
         for (const tab of tabs) {
             const selected = tab.id === engine
             document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected
@@ -55,7 +62,7 @@ window.demoState = (() => {
     updateFormat(centerZoom)
     document.querySelector('main').classList.add('ready')
     return {
-        tabs, stage, showHash, prefix, key, engine, savedEngine,
+        tabs, stage, showHash, rotate, prefix, key, engine, savedEngine,
         hash, position, centerZoom, select, updateFormat
     }
 })()

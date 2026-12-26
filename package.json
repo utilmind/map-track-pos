@@ -1,10 +1,13 @@
 {
   "name": "map-track-pos",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Save, restore and share map views in Leaflet, MapLibre GL JS and Mapbox GL JS using the URL hash and localStorage.",
   "keywords": [
     "leaflet",
     "leaflet-plugin",
+    "leaflet-rotate",
+    "bearing",
+    "pitch",
     "leaflet2",
     "maplibre",
     "maplibre-gl",
@@ -34,7 +37,8 @@
   "unpkg": "./dist/map-track-pos.js",
   "jsdelivr": "./dist/map-track-pos.js",
   "sideEffects": [
-    "./dist/map-track-pos.js"
+    "./dist/map-track-pos.js",
+    "./dist/map-track-pos.leaflet-rotate.js"
   ],
   "files": [
     "dist",
@@ -45,9 +49,11 @@
     "lint:fix": "npm run lint -- --fix",
     "check": "npm run lint && npm run typecheck && npm test",
     "build": "node scripts/build.js",
-    "test": "npm run build && npm run typecheck:maplibre && node --test && node --test checks/leaflet.js checks/react.js checks/package.js checks/maplibre.js checks/demo.js",
+    "test": "npm run build && npm run typecheck:maps && node --test && node --test checks/leaflet.js checks/leaflet-rotate.js checks/react.js checks/package.js checks/maplibre.js checks/demo.js",
+    "test:rotate": "npm run build && node --test checks/leaflet-rotate.js",
     "test:demo": "npm run build && node --test checks/demo.js",
     "test:maplibre": "npm run build && npm run typecheck:maplibre && node --test checks/maplibre.js",
+    "typecheck:maps": "tsc --noEmit --strict --target ES2020 --module ESNext --moduleResolution bundler checks/leaflet.types.ts checks/maplibre.types.ts",
     "typecheck:maplibre": "tsc --noEmit --strict --target ES2020 --module ESNext --moduleResolution bundler checks/maplibre.types.ts",
     "typecheck": "tsc --noEmit",
     "size": "npm run build && node scripts/size.js",
@@ -68,6 +74,12 @@
       "import": "./dist/react.js",
       "default": "./dist/react.js"
     },
+    "./leaflet-rotate": {
+      "types": "./dist/leaflet-rotate.d.ts",
+      "import": "./dist/leaflet-rotate.js",
+      "default": "./dist/leaflet-rotate.js"
+    },
+    "./map-track-pos.leaflet-rotate.js": "./dist/map-track-pos.leaflet-rotate.js",
     "./map-track-pos.js": "./dist/map-track-pos.js",
     "./map-track-pos.src.js": "./dist/map-track-pos.src.js",
     "./package.json": "./package.json"
@@ -94,6 +106,7 @@
     "globals": "17.15.1",
     "jsdom": "31.3.0",
     "leaflet": "2.0.0-beta.6",
+    "leaflet-rotate": "0.6.2",
     "leaflet-v1": "npm:leaflet@1.9.4",
     "maplibre-gl": "6.23.1",
     "playwright-core": "1.66.1",

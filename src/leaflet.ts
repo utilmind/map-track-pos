@@ -4,7 +4,9 @@ import type {
     ClassicOptions,
     LeafletBounds,
     LeafletDefault,
-    LeafletNamespace
+    LeafletMap,
+    LeafletNamespace,
+    MapViewport
 } from './types.js'
 import {
     getViewportInfo,
@@ -12,11 +14,25 @@ import {
     latLngToStr,
     restoreSavedViewport,
     selectStorageKey,
-    trackViewport
+    trackViewport,
+    watchViewport
 } from './helpers.js'
 
 // Leaflet integration
 // ===================
+
+export function applyLeafletView(map: LeafletMap, view: MapViewport, options: ClassicOptions) {
+    if (map._mtpApply?.(view, options)) {
+        return
+    }
+
+    const cameraOptions = options as { animate: boolean }
+    if (view.bounds) {
+        map.fitBounds(view.bounds, cameraOptions)
+    } else if (view.center) {
+        map.setView(view.center, view.zoom ?? 0, cameraOptions)
+    }
+}
 
 export function installLeaflet(namespace: LeafletNamespace): void {
     const L = namespace as {
@@ -66,50 +82,34 @@ export function installLeaflet(namespace: LeafletNamespace): void {
             const vi = restoreSavedViewport(undefined, isCenterZoom, storageKey, noHashline, true)
             const isRestored = vi?.restored || false
 
-            if (options.track !== false && !map._mapTrackPosHandler
-                    && (!noHashline || storageKey || storageKey === undefined)) {
-
-                const trackViewportChanges = () => {
-                    trackViewport(map, isCenterZoom, storageKey, noHashline)
-                }
-
-                map._mapTrackPosHandler = trackViewportChanges
-                map.on('moveend', trackViewportChanges)
-                // Capture the current view if the page closes during an animation.
-                window.addEventListener('beforeunload', trackViewportChanges)
-
-                map.once('unload', () => {
-                    map.off('moveend', trackViewportChanges)
-                    window.removeEventListener('beforeunload', trackViewportChanges)
-                    delete map._mapTrackPosHandler
-                })
-            }
-
             map.isViewportRestored = map._viewRestored = isRestored
             if (vi) {
                 try {
-                    if (vi.bounds) {
-                        return map.fitBounds(vi.bounds, options)
-                    }
-
-                    if (vi.center) {
-                        return map.setView(vi.center, vi.zoom || 0, options)
-                    }
+                    applyLeafletView(map, vi as MapViewport, options)
                 } catch {
                     // The map rejected the saved view. Try the supplied default below.
-                }
-
-                map.isViewportRestored = map._viewRestored = false
-                if ('storage' === isRestored) {
-                    try {
-                        window.localStorage.removeItem(selectStorageKey(storageKey))
-                    } catch {
-                        // A failed cleanup must not prevent the default view from loading.
+                    map.isViewportRestored = map._viewRestored = false
+                    if ('storage' === isRestored) {
+                        try {
+                            window.localStorage.removeItem(selectStorageKey(storageKey))
+                        } catch {
+                            // A failed cleanup must not prevent the default view from loading.
+                        }
                     }
                 }
             }
 
-            if (defViewport) {
+            // Subscribe after restoration so intermediate camera changes cannot overwrite the link.
+            if (options.track !== false && !map._mtpStop
+                    && (!noHashline || storageKey || storageKey === undefined)) {
+                const save = () => trackViewport(map, isCenterZoom, storageKey, noHashline)
+                map._mtpStop = watchViewport(map, save)
+                if (map.isViewportRestored) {
+                    save()
+                }
+            }
+
+            if (!map.isViewportRestored && defViewport) {
                 try {
                     if (defViewport instanceof L.LatLngBounds
                             || (Array.isArray(defViewport) && defViewport.length === 2 && Array.isArray(defViewport[1]))) {
