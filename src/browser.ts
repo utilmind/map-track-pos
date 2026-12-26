@@ -1,4 +1,12 @@
-import * as MapTrackPos from './map-track-pos.js'
+import type * as MapTrackPos from './map-track-pos.js'
+import {
+    bindViewport,
+    createGLHelpers,
+    installLeaflet,
+    installMapbox,
+    restoreMapViewport,
+    trackMapViewport
+} from './map-track-pos.js'
 
 declare const window: {
     MapTrackPos: typeof MapTrackPos
@@ -6,11 +14,19 @@ declare const window: {
     mapboxgl?: { LngLatBounds: unknown }
 }
 
-window.MapTrackPos = MapTrackPos
+window.MapTrackPos = Object.freeze({
+    bindViewport,
+    createGLHelpers,
+    installLeaflet,
+    installMapbox,
+    restoreMapViewport,
+    trackMapViewport
+})
+
 if (window.L && (window.L.LeafletMap || window.L.Map)) {
-    MapTrackPos.installLeaflet(window.L)
+    installLeaflet(window.L)
 }
 
 if (window.mapboxgl) {
-    MapTrackPos.installMapbox(window.mapboxgl)
+    installMapbox(window.mapboxgl)
 }

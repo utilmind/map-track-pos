@@ -15,7 +15,28 @@ test('the release package exposes the classic script at the CDN root', () => {
     assert.ok(readFileSync(new URL(pkg.jsdelivr, root)).length > 0)
 })
 
+test('the standalone ES module and frozen browser API expose the same functions', async () => {
+    const source = readFileSync(new URL(pkg.exports['.'].import, root))
+    const api = await import('data:text/javascript;base64,' + source.toString('base64'))
+    const { window } = new JSDOM('', { runScripts: 'outside-only' })
+    try {
+        window.eval(readFileSync(new URL(pkg.jsdelivr, root), 'utf8'))
+        assert.ok(Object.isFrozen(window.MapTrackPos))
+        assert.deepEqual(Object.keys(window.MapTrackPos).sort(), Object.keys(api).sort())
+        const helpers = window.MapTrackPos.createGLHelpers({})
+        const first = helpers.getViewportInfo('50,30,12z')
+        const second = helpers.getViewportInfo('40,20,8z')
+        assert.equal(first.toString, second.toString)
+        assert.equal(first.toString(), '50,30,12z')
+        assert.equal(second.toString(), '40,20,8z')
+    } finally {
+        window.close()
+    }
+})
+
 test('the release package exports both ES modules and their declarations', async () => {
+    assert.ok(pkg.files.includes('types.d.ts'))
+    assert.ok(readFileSync(new URL('types.d.ts', root)).length > 0)
     for (const [entry, exported] of [['.', 'bindViewport'], ['./react', 'useMapTrackPos']]) {
         const paths = pkg.exports[entry]
         const module = await import(new URL(paths.import, root))

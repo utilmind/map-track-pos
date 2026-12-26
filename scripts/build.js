@@ -28,7 +28,7 @@ checkDiagnostics(config.errors)
 await mkdir('dist', { recursive: true })
 const result = program.emit(undefined, (file, contents) => {
     const name = basename(file)
-    if (name === 'browser.js' || name === 'browser.d.ts') {
+    if (name === 'browser.js' || name === 'browser.d.ts' || name === 'types.js') {
         return
     }
     ts.sys.writeFile(file.replace(/map-track-pos\.(d\.ts|js)$/, 'map-track-pos.src.$1'), contents)
@@ -60,6 +60,7 @@ manifest.files = [
     'map-track-pos.js',
     'map-track-pos.src.js',
     'map-track-pos.src.d.ts',
+    'types.d.ts',
     'react.js',
     'react.d.ts',
     'CHANGELOG.md'

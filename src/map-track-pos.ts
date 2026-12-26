@@ -1,198 +1,40 @@
-/*!
- * map-track-pos 1.2.0 | https://github.com/utilmind/map-track-pos
- * Copyright (c) 2019-2026 Oleksii Kuznietsov | MIT License
- */
+/*! map-track-pos 1.2.0 | (c) github.com/utilmind/map-track-pos | MIT */
 
-export interface ViewportOptions {
-    /** Defaults to 'map-pos'. Use false to disable localStorage. */
-    storageKey?: string | boolean
-    /** Defaults to true. Set to false to save bounds. */
-    isCenterZoom?: boolean
-    /** Disable reads and writes to the URL hash. */
-    noHashline?: boolean
-    /** Set to false to leave the initial camera to the application. */
-    restore?: boolean
-}
+import type {
+    BoundsConstructor,
+    ClassicLeafletMap,
+    ClassicOptions,
+    Corners,
+    GLBounds,
+    GLHelpers,
+    GLMap,
+    GLView,
+    LatLng,
+    LeafletBounds,
+    LeafletDefault,
+    LeafletNamespace,
+    MapViewport,
+    MapViewportOptions,
+    ParsedView,
+    Point,
+    StorageKey,
+    TrackingState,
+    ViewInfo,
+    ViewportMap,
+    ViewportOptions
+} from './types.js'
 
-export interface MapViewport {
-    center?: [number, number]
-    zoom?: number
-    bounds?: [[number, number], [number, number]]
-    bearing?: number
-    pitch?: number
-}
+export type { GLBounds, GLHelpers, GLMap, GLView, MapViewport, MapViewportOptions, ViewportMap, ViewportOptions } from './types.js'
 
-export interface MapViewportOptions {
-    storageKey?: string | boolean
-    mode?: 'bounds' | 'center-zoom'
-    syncHash?: boolean
-}
-
-type Point = [number, number]
-type Corners = [Point, Point]
-type LatLng = { lat: number, lng: number }
-type StorageKey = string | boolean
-type BoundsConstructor<B extends GLBounds = GLBounds> = new (bounds: Corners) => B
-
-export interface GLBounds {
-    toArray?(): number[][]
-
-    getSouthWest(): LatLng
-
-    getNorthEast(): LatLng
-}
-
-interface LeafletBounds {
-    getNorthWest(): LatLng
-
-    getSouthEast(): LatLng
-}
-
-interface BaseMap {
-    getCenter(): LatLng
-
-    getZoom(): number
-
-    getContainer(): { offsetWidth: number }
-
-    on(event: 'moveend' | 'unload' | 'remove', listener: () => void): unknown
-
-    off(event: 'moveend' | 'unload' | 'remove', listener: () => void): unknown
-
-    fitBounds(bounds: Corners, options: { animate: boolean }): unknown
-}
-
-interface LeafletMap extends BaseMap {
-    getPitch?: never
-
-    getBounds(): LeafletBounds
-
-    setView(center: Point, zoom: number, options: { animate: boolean }): unknown
-}
-
-export interface GLMap<B extends GLBounds | Corners = GLBounds | Corners> extends BaseMap {
-    getBounds(): B | null
-
-    getPitch(): number
-
-    getBearing(): number
-
-    setPitch(value: number): unknown
-
-    setBearing(value: number): unknown
-
-    getCanvas?(): { clientWidth: number, clientHeight: number }
-
-    getPadding?(): { left?: number, right?: number, top?: number, bottom?: number }
-
-    getProjection?(): { name?: string, type?: unknown } | undefined
-
-    jumpTo(camera: MapViewport): unknown
-}
-
-export type ViewportMap = LeafletMap | GLMap
-
-/** GL view with bounds from the selected library. */
-export interface GLView<B = GLBounds> {
-    center?: Point | LatLng
-    zoom?: number
-    lat?: number
-    lng?: number
-    bounds?: B
-    straightBounds?: B
-    bearing?: number
-    pitch?: number
-
-    isMoved?: boolean
-    restored?: string
-
-    latSW?: number
-    lngSW?: number
-    latNE?: number
-    lngNE?: number
-    slatSW?: number
-    slngSW?: number
-    slatNE?: number
-    slngNE?: number
-
-    toString(isCenterZoom?: boolean): string | undefined
-}
-
-// Leaflet.js corners (NW+SE unlike SW+NE used in Mapbox/MapLibre)
-interface ViewInfo extends GLView<Corners | LeafletBounds | GLBounds | null> {
-    latNW?: number
-    lngNW?: number
-    latSE?: number
-    lngSE?: number
-}
-
-interface TrackingState {
-    _lastViewport?: ViewInfo
-    _lastVStr?: string
-}
-
-type LeafletDefault = LeafletBounds | Corners | [number, number, number?]
-    | (LatLng & { zoom?: number }) | { center: unknown, zoom?: number }
-
-interface ClassicOptions extends ViewportOptions {
-    storageName?: StorageKey
-    track?: boolean
-    animate?: boolean | number
-}
-
-interface ClassicLeafletMap extends LeafletMap, TrackingState {
-    _mapTrackPosHandler?: () => void
-    _viewRestored?: string | false
-    isViewportRestored: string | false
-
-    once(event: 'unload', listener: () => void): unknown
-
-    fitBounds(bounds: unknown, options: ClassicOptions): this
-
-    setView(center: unknown, zoom: number, options: ClassicOptions): this
-}
-
-type LeafletNamespace = { Map: unknown } | { LeafletMap: unknown }
-
-interface GLApplyOptions {
-    animate?: boolean
-    padding?: number
-    maxZoom?: number
-}
-
-interface GLCamera<B extends GLBounds> {
-    cameraForBounds?(bounds: B | Corners, options: GLApplyOptions): object | null | undefined
-
-    fitBounds(bounds: B | Corners, options: GLApplyOptions): unknown
-
-    easeTo(camera: { zoom?: number }): unknown
-}
-
-export interface GLHelpers<B extends GLBounds = GLBounds> {
-    getViewportInfo(hash: string): GLView<B> | false
-
-    getViewportInfo(map: GLMap<B>, needBounds?: boolean | number): GLView<B> | false
-
-    getStraightBounds(map: GLMap<B>): B | null
-
-    restoreViewport<T>(fallback: T, isCenterZoom?: boolean, storageKey?: StorageKey, noHashline?: boolean): GLView<B> | T
-
-    trackViewport(map: GLMap, isCenterZoom?: boolean, storageKey?: StorageKey, noHashline?: boolean): void
-
-    applyViewport(
-        map: GLCamera<B>,
-        view: GLView<B | Corners> | string | false,
-        options?: GLApplyOptions
-    ): void
-
-    latLngToStr: typeof latLngToStr
-}
+// --- Defaults ---
 
 const defStorageKey = 'map-pos'
 const defIsCenterZoom = true
 const hashDelimiter = '&'
 // A quick reload can leave the URL one move behind the stored view.
 const storagePriorityMs = 5000
+
+// --- Shared helpers ---
 
 // Hidden map tabs must not overwrite the visible map's position.
 function isVisible(el: { offsetWidth: number } | null) {
@@ -214,6 +56,8 @@ function updateHash(hash: string | undefined, noHashline?: boolean) {
         }
     }
 }
+
+// --- GL bounds ---
 
 // Measure a north-up, untilted GL viewport without moving the live camera.
 function getStraightBounds(map: GLMap, Bounds?: BoundsConstructor, current = map.getBounds()) {
@@ -263,6 +107,8 @@ function boundsArray(bounds: GLBounds | Corners) {
     return [[sw.lng, sw.lat], [ne.lng, ne.lat]]
 }
 
+// --- Viewport parsing and formatting ---
+
 function parseNumber(value: string) {
     if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) {
         return NaN
@@ -288,8 +134,6 @@ function parseLongitude(value: string, manual?: boolean) {
 
     return lng === 0 ? 0 : lng
 }
-
-type ParsedView = ViewInfo & { bounds?: Corners | GLBounds }
 
 // Read the first hash segment. Each coordinate pair is latitude first.
 function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstructor, manual?: boolean): ParsedView | false {
@@ -341,7 +185,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
         if (!isFinite(zoom)) {
             return false
         }
-        view = { center: leaflet ? [lat, lng] : [lng, lat], zoom: zoom, lat: lat, lng: lng }
+        view = { center: leaflet ? [lat, lng] : [lng, lat], zoom, lat, lng, toString: formatViewport }
     } else {
         if (pair.length !== 2) {
             return false
@@ -355,11 +199,12 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
         if (leaflet) {
             view = {
                 bounds: [[lat, lng], [south, oppositeLng]],
-                latNW: lat, lngNW: lng, latSE: south, lngSE: oppositeLng
+                latNW: lat, lngNW: lng, latSE: south, lngSE: oppositeLng,
+                toString: formatViewport
             }
         } else {
             const bounds: Corners = [[oppositeLng, south], [lng, lat]]
-            view = { bounds: Bounds ? new Bounds(bounds) : bounds }
+            view = { bounds: Bounds ? new Bounds(bounds) : bounds, toString: formatViewport }
         }
     }
 
@@ -375,6 +220,33 @@ function formatBounds(lat: number, lng?: number, oppositeLat?: number, oppositeL
         return lat + ',' + lng + 'x' + oppositeLat + ',' + oppositeLng
     }
 }
+
+// Return the viewport segment without the leading # or any form fields.
+function formatViewport(this: ViewInfo, isCenterZoom?: boolean) {
+    let value: string | undefined
+    if ((isCenterZoom || !this.bounds) && this.lat !== undefined
+            && this.lng !== undefined && this.zoom !== undefined) {
+        value = this.lat + ',' + this.lng + ',' + this.zoom + 'z'
+    } else if (this.latNW !== undefined) {
+        value = formatBounds(this.latNW, this.lngNW, this.latSE, this.lngSE)
+    } else if (this.slatNE !== undefined) {
+        value = formatBounds(this.slatNE, this.slngNE, this.slatSW, this.slngSW)
+    } else if (this.latNE !== undefined) {
+        value = formatBounds(this.latNE, this.lngNE, this.latSW, this.lngSW)
+    }
+    if (!value) {
+        return
+    }
+    if (this.bearing) {
+        value += ',' + this.bearing + 'b'
+    }
+    if (this.pitch) {
+        value += ',' + this.pitch + 'p'
+    }
+    return value
+}
+
+// --- Reading and saving views ---
 
 // For a map, pass true for bounds or -1 for unrotated GL bounds.
 // For a hash string, the second argument selects Leaflet coordinate order.
@@ -410,6 +282,7 @@ function getViewportInfo(
             center,
             lat: center.lat,
             lng: center.lng,
+            toString: formatViewport,
 
             // Resizing a GL container can fire moveend without moving the camera.
             isMoved: lastView && (center.lat !== lastView.lat || center.lng !== lastView.lng || zoom !== lastView.zoom),
@@ -461,32 +334,6 @@ function getViewportInfo(
             view.slatNE = boundsArr[1][1]
             view.slngNE = boundsArr[1][0]
         }
-    }
-
-    // Return the viewport segment without the leading # or any form fields.
-    view.toString = function (isCenterZoom) {
-        const viewport = this
-        let value: string | undefined
-        if ((isCenterZoom || !viewport.bounds) && viewport.lat !== undefined
-                && viewport.lng !== undefined && viewport.zoom !== undefined) {
-            value = viewport.lat + ',' + viewport.lng + ',' + viewport.zoom + 'z'
-        } else if (viewport.latNW !== undefined) {
-            value = formatBounds(viewport.latNW, viewport.lngNW, viewport.latSE, viewport.lngSE)
-        } else if (viewport.slatNE !== undefined) {
-            value = formatBounds(viewport.slatNE, viewport.slngNE, viewport.slatSW, viewport.slngSW)
-        } else if (viewport.latNE !== undefined) {
-            value = formatBounds(viewport.latNE, viewport.lngNE, viewport.latSW, viewport.lngSW)
-        }
-        if (!value) {
-            return
-        }
-        if (viewport.bearing) {
-            value += ',' + viewport.bearing + 'b'
-        }
-        if (viewport.pitch) {
-            value += ',' + viewport.pitch + 'p'
-        }
-        return value
     }
 
     return view
@@ -584,6 +431,8 @@ function restoreSavedViewport<T>(
     return defViewport
 }
 
+// --- Manual tracking ---
+
 // Read the camera before constructing a GL map. Return only constructor options.
 export function restoreMapViewport(
     defaultView: MapViewport, { mode, storageKey, syncHash = true }: MapViewportOptions = {}
@@ -616,6 +465,8 @@ export function trackMapViewport(map: ViewportMap, { mode, storageKey, syncHash 
     trackViewport(map, mode !== 'bounds', storageKey, !syncHash, manualStates.get(map))
 }
 
+// --- Coordinate display ---
+
 function latLngToStr(latLng: LatLng | Point, numClass?: string) {
     const array = Array.isArray(latLng)
     const lat = array ? latLng[0] : latLng.lat
@@ -627,6 +478,8 @@ function latLngToStr(latLng: LatLng | Point, numClass?: string) {
     return start + Math.abs(+lat.toFixed(3)) + end + '°' + (lat > 0 ? 'N' : 'S') + ' / '
         + start + Math.abs(+lng.toFixed(3)) + end + '°' + (lng > 0 ? 'E' : 'W')
 }
+
+// --- Leaflet integration ---
 
 export function installLeaflet(namespace: LeafletNamespace): void {
     const L = namespace as {
@@ -746,6 +599,8 @@ export function installLeaflet(namespace: LeafletNamespace): void {
 
 }
 
+// --- MapLibre GL JS and Mapbox GL JS integration ---
+
 /** Create independent helpers for a MapLibre or Mapbox module, including read-only ES modules. */
 export function createGLHelpers<B extends GLBounds>({ LngLatBounds }: {
     LngLatBounds: BoundsConstructor<B>
@@ -792,6 +647,8 @@ export function createGLHelpers<B extends GLBounds>({ LngLatBounds }: {
 export function installMapbox(namespace: { LngLatBounds: unknown }): void {
     Object.assign(namespace, createGLHelpers(namespace as { LngLatBounds: BoundsConstructor }))
 }
+
+// --- Automatic tracking ---
 
 // Attach to an existing map without installing methods on its prototype.
 // Each subscription owns its last saved value, including after a React remount.

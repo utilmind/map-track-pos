@@ -14,6 +14,7 @@ The root package is private. The build writes the distributable package to `dist
 | Source | Output |
 | --- | --- |
 | [src/map-track-pos.ts](./src/map-track-pos.ts) | ES module `dist/map-track-pos.src.js` and its declarations |
+| [src/types.ts](./src/types.ts) | Shared, Leaflet and GL types emitted as `dist/types.d.ts` only |
 | [src/browser.ts](./src/browser.ts) | Minified classic script `dist/map-track-pos.js` with global registration |
 | [src/react.ts](./src/react.ts) | Optional hook `dist/react.js` and its declarations |
 | [demo/index.template.html](./demo/index.template.html) | Local and hosted demo pages |

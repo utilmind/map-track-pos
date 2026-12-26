@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The classic script exposes the same six functions on a frozen `window.MapTrackPos` object. Store custom helpers separately.
+- View objects share a single `toString` function. Both the classic script and the ES module remain standalone files.
+
 ## 1.2.0 — 2026-12-26
 
 ### Added
