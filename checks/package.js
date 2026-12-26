@@ -94,6 +94,24 @@ test('both demo builds pair the four tabs with their panels and load the tested 
     }
 })
 
+test('only the official demo domain loads Google Tag Manager', () => {
+    // jsdom runs inline scripts without fetching external resources.
+    const html = readFileSync(new URL('demo/index.html', root), 'utf8')
+    for (const url of ['http://map-track-pos/demo/', 'https://example.org/', 'https://map-track-pos.utilmind.com/']) {
+        const { window } = new JSDOM(html, { url, runScripts: 'dangerously' })
+        const tags = window.document.head.querySelectorAll('script[src*="googletagmanager.com"]')
+        if (url === 'https://map-track-pos.utilmind.com/') {
+            assert.equal(tags.length, 1)
+            assert.equal(tags[0].src, 'https://www.googletagmanager.com/gtm.js?id=GTM-PDS273RW')
+            assert.equal(window.dataLayer[0][0], 'js')
+        } else {
+            assert.equal(tags.length, 0)
+            assert.equal(window.dataLayer, undefined)
+        }
+        window.close()
+    }
+})
+
 test('the demo selects the saved tab and shared view before deferred scripts run', () => {
     const html = readFileSync(new URL('demo/index.html', root), 'utf8')
     for (const [suffix, engine, showHash, format] of [

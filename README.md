@@ -4,7 +4,7 @@
 [![jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/map-track-pos/badge)](https://www.jsdelivr.com/package/npm/map-track-pos)
 [![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
 [![MapLibre GL JS 6.23.1](https://img.shields.io/badge/MapLibre%20GL%20JS-6.23.1-285daa)](#maplibre-gl-js)
-[![Gzip 3.30 KiB](https://img.shields.io/badge/gzip-3.30%20KiB-00765f)](#development)
+[![Gzip 3.25 KiB](https://img.shields.io/badge/gzip-3.25%20KiB-00765f)](#development)
 [![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
 
 **Save and restore the last map view using `localStorage`, the URL hash, or both.** Works with Leaflet, MapLibre GL JS and Mapbox GL JS.
@@ -20,9 +20,7 @@
 
 Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet), [MapLibre GL JS](https://map-track-pos.utilmind.com/?engine=maplibre) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox). Pan the map, switch tabs to compare the same location, then choose **Copy link**.
 
-Rotate or tilt the map in MapLibre, then switch to Mapbox. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
-
-In the local preview, check **Enable rotation** on either Leaflet tab. Drag the compass horizontally to rotate or vertically to tilt. The demo loads [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) and the adapter on demand. The setting applies to both Leaflet tabs. Open `/demo/?engine=leaflet2&rotate=1#50.45,30.52,12z,45b,25p` to try a shared view.
+[Try a rotated view of Kyiv](https://map-track-pos.utilmind.com/?engine=leaflet2&rotate=1#50.45,30.52,12z,45b,25p). Drag the compass horizontally to rotate or vertically to tilt, then switch tabs to compare the same view across all four engines. **Enable rotation** applies to both Leaflet tabs and loads [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) and the [adapter](#leaflet-rotation) on demand.
 
 All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
@@ -39,10 +37,10 @@ With pnpm, run `pnpm add map-track-pos`. Supply your own map library and its CSS
 For a classic script, load your map library and its CSS first, then add the plugin.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.2.1/map-track-pos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.3.0/map-track-pos.js"></script>
 ```
 
-The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.2.1/map-track-pos.src.js).
+The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.3.0/map-track-pos.src.js).
 
 ### Requirements
 
@@ -123,7 +121,7 @@ For a standalone page, load both ES modules directly. This example uses `bindVie
 <div id="map" style="height: 400px"></div>
 <script type="module">
     import { LeafletMap, TileLayer } from 'https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js'
-    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.2.1/map-track-pos.src.js'
+    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.3.0/map-track-pos.src.js'
 
     const map = new LeafletMap('map').setView([50.4501, 30.5234], 12)
     bindViewport(map, { storageKey: 'city-map' })
@@ -148,16 +146,16 @@ const map = L.map('map').restoreViewport([50.4501, 30.5234, 12], {
 
 Add your tile layer as usual. The first call starts tracking automatically. Later calls do not replace the original handlers. `map.remove()` detaches them.
 
-### Leaflet rotation (unreleased)
+### Leaflet rotation
 
-The optional adapter works with [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) on Leaflet 1 and 2. Use the core and adapter from the same local build. The published 1.2.1 package does not include the adapter.
+The optional adapter saves and restores bearing and pitch on Leaflet 1 and 2. [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) supplies the rotation controls. Use matching versions of the map-track-pos core and adapter.
 
-For classic scripts, load Leaflet and its CSS first, then load these files in order. Supply leaflet-rotate separately (tested with 0.6.2).
+For classic scripts, load Leaflet and its CSS first, then load these files in order.
 
 ```html
-<script src="leaflet-rotate.js"></script>
-<script src="dist/map-track-pos.js"></script>
-<script src="dist/map-track-pos.leaflet-rotate.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.3.0/map-track-pos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.3.0/map-track-pos.leaflet-rotate.js"></script>
 <script>
     const MapClass = L.LeafletMap || L.Map
     const map = new MapClass('map', { rotate: true })
@@ -165,7 +163,7 @@ For classic scripts, load Leaflet and its CSS first, then load these files in or
 </script>
 ```
 
-For ES modules, register the adapter on the same Leaflet namespace that leaflet-rotate has extended. This example uses the global Leaflet and leaflet-rotate scripts above, with the two map-track-pos modules from the locally installed package.
+For ES modules, load Leaflet and leaflet-rotate as global scripts, then import the core and adapter from npm. Register the adapter on the same Leaflet namespace that leaflet-rotate extended.
 
 ```js
 import { bindViewport } from 'map-track-pos'
@@ -270,7 +268,7 @@ Every pair in the URL is `latitude,longitude`. The letter `x` separates opposite
 
 MapLibre, Mapbox and the Leaflet rotation adapter append nonzero bearing (`b`) and pitch (`p`) in degrees. When sharing a storage key with Leaflet, remember which engine saved the view. The demo adjusts the zoom by one level and normalizes the corners when switching between Leaflet and GL.
 
-The [optional Leaflet adapter](#leaflet-rotation-unreleased) uses the same `b` and `p` suffixes. It stores northwest and southeast corners for a flat, north-up view, fits those bounds before restoring orientation, and treats missing angles as zero.
+The [optional Leaflet adapter](#leaflet-rotation) uses the same `b` and `p` suffixes. It stores northwest and southeast corners for a flat, north-up view, fits those bounds before restoring orientation, and treats missing angles as zero.
 
 The plugin reads the hash on restore and does not listen for later `hashchange` events. Updates use `history.replaceState()`, preserving `history.state` without adding a history entry for every move.
 
@@ -347,7 +345,7 @@ Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `gl.get
 
 ## Development
 
-See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.2.1/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` for the MapLibre integration or `npm run test:demo` for browser tests of the demo.
+See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.3.0/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` for the MapLibre integration or `npm run test:demo` for browser tests of the demo.
 
 ## Author
 

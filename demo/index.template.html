@@ -2,36 +2,44 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+    <script>
+        // Keep local previews and third-party copies out of the demo's analytics.
+        if (location.hostname === 'map-track-pos.utilmind.com') {
+            window.dataLayer = window.dataLayer || []
+            window.gtag = function () {
+                window.dataLayer.push(arguments)
+            }
+            window.gtag('js', new Date())
+
+            const tag = document.createElement('script')
+            tag.async = true
+            tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-PDS273RW'
+            document.head.append(tag)
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg" />
     <title>map-track-pos — Share and restore Leaflet, MapLibre and Mapbox views</title>
-    <meta name="description" content="Try map-track-pos with Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS. Share a map's center and zoom or fit the saved area on another screen.">
-    <link rel="canonical" href="https://map-track-pos.utilmind.com/">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="map-track-pos — Share and restore map views">
-    <meta property="og:description" content="Try Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS. Share a fixed zoom level or fit the same area on different screens with a single link.">
-    <meta property="og:url" content="https://map-track-pos.utilmind.com/">
-    <meta property="og:image" content="https://map-track-pos.utilmind.com/preview.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="map-track-pos showing Kyiv in Leaflet 2 with the center and zoom in the URL hash">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" id="demo-css" href="demo.css?v={{version}}&amp;h={{cssHash}}">
+    <meta name="description" content="Try map-track-pos with Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS. Share a map's center and zoom or fit the saved area on another screen." />
+    <meta name="author" content="utilmind" />
+    <link rel="canonical" href="https://map-track-pos.utilmind.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="map-track-pos — Share and restore map views" />
+    <meta property="og:description" content="Try Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS. Share a fixed zoom level or fit the same area on different screens with a single link." />
+    <meta property="og:url" content="https://map-track-pos.utilmind.com/" />
+    <meta property="og:image" content="https://map-track-pos.utilmind.com/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="map-track-pos showing Kyiv in Leaflet 2 with the center and zoom in the URL hash" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" id="demo-css" href="demo.css?v={{version}}&amp;h={{cssHash}}" />
     <script defer src="{{scriptPath}}"{{fallback}}></script>
     <script defer src="demo.js?v={{version}}&amp;h={{demoHash}}"></script>
-
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDS273RW"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
-
 </head>
 <body>
 <main>
     <header>
-        <h1><img src="favicon.svg" alt="" width="32" height="32">map-track-pos</h1>
+        <h1><img src="favicon.svg" alt="Logo sign" width="32" height="32" />map-track-pos</h1>
         <a href="https://github.com/utilmind/map-track-pos">
             <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>

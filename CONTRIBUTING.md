@@ -43,7 +43,7 @@ The demo requests each engine’s JavaScript and CSS together on first use. In t
 ### Check the demo in a browser
 
 1. Open the demo with no saved preferences. Check that Leaflet 2 opens first. Pan and switch to Leaflet 1, [MapLibre GL JS](http://127.0.0.1:8000/demo/?engine=maplibre) and Mapbox GL JS. Only the active tab should update the URL. The `engine` query parameter selects `leaflet2`, `leaflet`, `maplibre` or `mapbox`.
-2. Compare the center and ground scale across tabs. Leaflet zoom 12 corresponds to zoom 11 in both GL engines. Rotate and tilt the map, then switch directly between the two GL tabs to check that orientation is preserved.
+2. Compare the center and ground scale across tabs. Leaflet zoom 12 corresponds to zoom 11 in both GL engines. Check **Enable rotation** on a Leaflet tab, rotate and tilt the map, then switch between all four tabs to check that orientation is preserved.
 3. Try **Center + zoom** and **Bounds**. Open the Kyiv link (its corners are in reverse order), copy the URL and check on a narrower screen that the saved area still fits.
 4. Test with **Show #hash** on and off. Verify that only the active tab writes to `map-track-pos.demo.pos`. Open the demo without a hash on another engine and compare the restored view. Open a shared link immediately after a save and verify that the link takes priority.
 5. Check the toolbar, logo and favicon at desktop and mobile widths. For the hosted preview, block the plugin request to jsDelivr and reload to exercise the fallback.
@@ -89,18 +89,20 @@ For a quicker iteration, `npm run typecheck` checks types without writing files.
 3. Inspect the archive. It should contain `package/map-track-pos.js` at the package root, the ES modules, declarations, package manifest, README, changelog and license. Keep the demo out of the archive.
 4. Install the archive in a separate application and check the imports. Run a dry run against the same archive.
 
-Run these examples from the checkout, replacing `1.2.1` with the release version.
+Run these examples from the checkout, replacing `1.3.0` with the release version.
 
 ```sh
-tar -tzf map-track-pos-1.2.1.tgz
-npm publish ./map-track-pos-1.2.1.tgz --dry-run --access public
+tar -tzf map-track-pos-1.3.0.tgz
+npm publish ./map-track-pos-1.3.0.tgz --dry-run --access public
 ```
 
-In the consuming application, run `npm install /path/to/map-track-pos-1.2.1.tgz`.
+In the consuming application, run `npm install /path/to/map-track-pos-1.3.0.tgz`.
 
 When releasing, publish the verified archive by removing `--dry-run` from the command above. Confirm the published version and test the CDN URL. Files in `dist/` appear at the package root, so the CDN path ends in `/map-track-pos.js` without `/dist/`.
 
 ## Deploy the demo
+
+Only `map-track-pos.utilmind.com` loads Google Tag Manager. Local previews and copies on other hosts skip analytics. The npm library contains no analytics code.
 
 Run `npm run build` and upload the **contents** of `dist/demo/` to the document root. Upload the assets first and replace `index.html` last. No path edits are needed.
 

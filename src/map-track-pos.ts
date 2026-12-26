@@ -1,4 +1,4 @@
-/*! map-track-pos 1.2.1 | (c) github.com/utilmind/map-track-pos | MIT */
+/*! map-track-pos 1.3.0 | (c) github.com/utilmind/map-track-pos | MIT */
 
 import type { MapViewport, MapViewportOptions, TrackingState, ViewportMap, ViewportOptions } from './types.js'
 import { isGLMap, restoreSavedViewport, trackViewport, watchViewport } from './helpers.js'
