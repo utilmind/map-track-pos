@@ -54,12 +54,17 @@ formats.forEach(input => input.onchange = () => {
 function readView() {
     const map = maps.get(active)
     if (!glHelpers.has(active)) {
-        // The rotation adapter reports bearings in the same convention as GL.
-        const { lat, lng, zoom, bearing, pitch } = map.getViewportInfo()
+        // Flat Leaflet changes only position and scale. Carry the last angles
+        // across tabs in memory, while respecting explicit zeroes from the adapter.
+        const { lat, lng, zoom, bearing = view.bearing, pitch = view.pitch } = map.getViewportInfo()
         return { lat, lng, zoom, bearing, pitch }
     }
     const { lat, lng } = map.getCenter()
     return { lat, lng, zoom: map.getZoom() + 1, bearing: map.getBearing(), pitch: map.getPitch() }
+}
+
+function flatBounds(value) {
+    return value?.split(',').slice(0, 3).join(',')
 }
 
 // Use the same serializer for camera changes and toolbar actions.
@@ -78,6 +83,10 @@ function publish() {
         hashSuffix = url.hash.match(/&.*/)?.[0] || ''
     }
     let value = isCenterZoom ? undefined : sharedBounds
+    if (value && active.startsWith('leaflet') && !rotate.checked) {
+        // Keep the original GL link intact for the return trip.
+        value = flatBounds(value)
+    }
     if (!value) {
         const map = maps.get(active)
         const gl = glHelpers.get(active)
@@ -190,9 +199,6 @@ function openLeaflet(engine, api, initial) {
         // Reset the center directly to avoid rounding a pan to whole pixels.
         leaflet.setView([view.lat, view.lng], view.zoom, { reset: true, animate: false })
         orient(leaflet, view)
-    }
-    if (!rotate.checked && sharedBounds) {
-        sharedBounds = sharedBounds.split(',').slice(0, 3).join(',')
     }
 }
 
@@ -380,6 +386,11 @@ async function activate(engine, rebuild = false) {
                 MapTrackPos.installLeaflet(api)
             }
             openLeaflet(engine, api, initial)
+            if (!rotate.checked && (initial || rebuild)) {
+                // Starting flat or explicitly disabling rotation discards the angles.
+                view = home
+                sharedBounds = flatBounds(sharedBounds)
+            }
         }
         active = engine
         initialized = true
@@ -424,6 +435,7 @@ document.querySelector('.cities').onclick = event => {
         return
     }
     event.preventDefault()
+    view = home
     isCenterZoom = false
     updateFormat(isCenterZoom)
 
@@ -445,6 +457,8 @@ document.querySelector('.cities').onclick = event => {
 }
 
 document.querySelector('#reset').onclick = () => {
+    view = home
+    sharedBounds = undefined
     const map = maps.get(active)
     if (glHelpers.has(active)) {
         map.jumpTo({ center: [home.lng, home.lat], zoom: home.zoom - 1, bearing: 0, pitch: 0 })
