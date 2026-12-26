@@ -458,11 +458,14 @@ export function trackMapViewport(map: ViewportMap, { mode, storageKey, syncHash 
     if (typeof window === 'undefined') {
         return
     }
-    if (!manualStates.has(map)) {
-        manualStates.set(map, {})
+
+    let state = manualStates.get(map)
+    if (!state) {
+        state = {}
+        manualStates.set(map, state)
     }
 
-    trackViewport(map, mode !== 'bounds', storageKey, !syncHash, manualStates.get(map))
+    trackViewport(map, mode !== 'bounds', storageKey, !syncHash, state)
 }
 
 // --- Coordinate display ---
