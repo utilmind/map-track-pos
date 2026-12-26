@@ -13,10 +13,16 @@ The root package is private. The build writes the distributable package to `dist
 
 | Source | Output |
 | --- | --- |
-| [src/map-track-pos.ts](./src/map-track-pos.ts) | ES module `dist/map-track-pos.src.js` and its declarations |
+| [src/map-track-pos.ts](./src/map-track-pos.ts) | Public entry point and tracking API for `dist/map-track-pos.src.js` |
+| [src/helpers.ts](./src/helpers.ts) | Shared viewport parsing, formatting, bounds calculations and storage |
+| [src/leaflet.ts](./src/leaflet.ts) | Leaflet 1 and 2 registration and restoration |
+| [src/gl.ts](./src/gl.ts) | MapLibre and Mapbox helpers and classic Mapbox registration |
+| [src/types.ts](./src/types.ts) | Shared, Leaflet and GL types emitted as `dist/types.d.ts` only |
 | [src/browser.ts](./src/browser.ts) | Minified classic script `dist/map-track-pos.js` with global registration |
 | [src/react.ts](./src/react.ts) | Optional hook `dist/react.js` and its declarations |
 | [demo/index.template.html](./demo/index.template.html) | Local and hosted demo pages |
+
+esbuild bundles the shared code and both integrations into each standalone entry point. Load either `map-track-pos.src.js` (ES module) or `map-track-pos.js` (classic script). TypeScript emits the declarations and the optional React hook separately.
 
 ## Run the demo
 
@@ -80,14 +86,14 @@ For a quicker iteration, `npm run typecheck` checks types without writing files.
 3. Inspect the archive. It should contain `package/map-track-pos.js` at the package root, the ES modules, declarations, package manifest, README, changelog and license. Keep the demo out of the archive.
 4. Install the archive in a separate application and check the imports. Run a dry run against the same archive.
 
-Run these examples from the checkout, replacing `1.2.0` with the release version.
+Run these examples from the checkout, replacing `1.2.1` with the release version.
 
 ```sh
-tar -tzf map-track-pos-1.2.0.tgz
-npm publish ./map-track-pos-1.2.0.tgz --dry-run --access public
+tar -tzf map-track-pos-1.2.1.tgz
+npm publish ./map-track-pos-1.2.1.tgz --dry-run --access public
 ```
 
-In the consuming application, run `npm install /path/to/map-track-pos-1.2.0.tgz`.
+In the consuming application, run `npm install /path/to/map-track-pos-1.2.1.tgz`.
 
 When releasing, publish the verified archive by removing `--dry-run` from the command above. Confirm the published version and test the CDN URL. Files in `dist/` appear at the package root, so the CDN path ends in `/map-track-pos.js` without `/dist/`.
 

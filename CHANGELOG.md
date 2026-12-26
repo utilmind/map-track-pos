@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 — 2026-12-26
+
+### Changed
+
+- The classic script exposes the same six functions on a plain `window.MapTrackPos` object. Custom extensions can still add methods. Built-in methods are now writable and configurable.
+- View objects share a single `toString` function. Manual tracking reuses the result of each map state lookup.
+- Split the TypeScript source into shared helpers and map integrations. Both the classic script and the ES module remain standalone files.
+
 ## 1.2.0 — 2026-12-26
 
 ### Added

@@ -15,7 +15,31 @@ test('the release package exposes the classic script at the CDN root', () => {
     assert.ok(readFileSync(new URL(pkg.jsdelivr, root)).length > 0)
 })
 
+test('the classic API matches the standalone ES module and accepts extensions', async () => {
+    const source = readFileSync(new URL(pkg.exports['.'].import, root))
+    const api = await import('data:text/javascript;base64,' + source.toString('base64'))
+    const { window } = new JSDOM('', { runScripts: 'outside-only' })
+    try {
+        window.eval(readFileSync(new URL(pkg.jsdelivr, root), 'utf8'))
+        assert.deepEqual(Object.keys(window.MapTrackPos).sort(), Object.keys(api).sort())
+        window.MapTrackPos.customView = () => '50,30,12z'
+        assert.equal(window.MapTrackPos.customView(), '50,30,12z')
+        const helpers = window.MapTrackPos.createGLHelpers({})
+        const first = helpers.getViewportInfo('50,30,12z')
+        const second = helpers.getViewportInfo('40,20,8z')
+        assert.equal(first.toString, second.toString)
+        assert.equal(first.toString(), '50,30,12z')
+        assert.equal(second.toString(), '40,20,8z')
+    } finally {
+        window.close()
+    }
+})
+
 test('the release package exports both ES modules and their declarations', async () => {
+    for (const file of ['types.d.ts', 'leaflet.d.ts', 'gl.d.ts']) {
+        assert.ok(pkg.files.includes(file))
+        assert.ok(readFileSync(new URL(file, root)).length > 0)
+    }
     for (const [entry, exported] of [['.', 'bindViewport'], ['./react', 'useMapTrackPos']]) {
         const paths = pkg.exports[entry]
         const module = await import(new URL(paths.import, root))

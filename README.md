@@ -37,10 +37,10 @@ With pnpm, run `pnpm add map-track-pos`. Supply your own map library and its CSS
 For a classic script, load your map library and its CSS first, then add the plugin.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.2.1/map-track-pos.js"></script>
 ```
 
-The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.src.js).
+The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.2.1/map-track-pos.src.js).
 
 ### Requirements
 
@@ -121,7 +121,7 @@ For a standalone page, load both ES modules directly. This example uses `bindVie
 <div id="map" style="height: 400px"></div>
 <script type="module">
     import { LeafletMap, TileLayer } from 'https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js'
-    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.src.js'
+    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.2.1/map-track-pos.src.js'
 
     const map = new LeafletMap('map').setView([50.4501, 30.5234], 12)
     bindViewport(map, { storageKey: 'city-map' })
@@ -310,7 +310,7 @@ Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `gl.get
 
 ## Development
 
-See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.2.0/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` for the MapLibre integration or `npm run test:demo` for browser tests of the demo.
+See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.2.1/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` for the MapLibre integration or `npm run test:demo` for browser tests of the demo.
 
 ## Author
 
