@@ -1,3 +1,4 @@
+/* global maps */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { launchBrowser } from './browser.js'
@@ -77,6 +78,48 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         assert.doesNotMatch(await stored(page), /[bp]$/)
     })
 
+    await t.test('flat Leaflet tabs preserve GL orientation while moving the shared view', async t => {
+        const page = await open(t)
+        await page.goto(base + '?engine=maplibre#50,30,9z,-37b,25p&filter=1')
+        await ready(page, 'maplibre')
+        for (const engine of ['leaflet', 'leaflet2']) {
+            await page.click('#' + engine)
+            await ready(page, engine)
+            assert.equal(await page.isChecked('#rotate'), false)
+            assert.doesNotMatch(await stored(page), /[bp]$/)
+        }
+        await page.evaluate(() => {
+            maps.get('leaflet2').setView([48, 12], 8, { animate: false })
+        })
+        await page.click('#maplibre')
+        await ready(page, 'maplibre')
+        assert.match(new URL(page.url()).hash, /,7z,-37b,25p&filter=1$/)
+        const [lat, lng] = (await stored(page)).split(',').map(Number)
+        assert.ok(Math.abs(lat - 48) < 1e-8 && Math.abs(lng - 12) < 1e-8)
+        await page.click('#leaflet')
+        await ready(page, 'leaflet')
+        await page.click('#reset')
+        await page.click('#maplibre')
+        await ready(page, 'maplibre')
+        assert.doesNotMatch(await stored(page), /[bp]$/)
+    })
+
+    await t.test('flat Leaflet hides angles without losing the original GL bounds link', async t => {
+        const page = await open(t)
+        const hash = '#51,29x49,31,45b,25p&filter=1'
+        await page.goto(base + '?engine=maplibre' + hash)
+        await ready(page, 'maplibre')
+        await page.click('#leaflet')
+        await ready(page, 'leaflet')
+        assert.equal(new URL(page.url()).hash, '#51,29x49,31&filter=1')
+        await page.uncheck('#show-hash')
+        await page.click('#maplibre')
+        await ready(page, 'maplibre')
+        assert.equal(await stored(page), '51,29x49,31,45b,25p')
+        await page.check('#show-hash')
+        assert.equal(new URL(page.url()).hash, hash)
+    })
+
     await t.test('tilted Prague landmarks stay in place across Leaflet and GL tabs', async t => {
         const page = await open(t)
         const bounds = '50.243670905204425,14.119071664815216x49.961335384813694,14.809078859273049'
@@ -87,7 +130,6 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
             await page.click('#' + engine)
             await ready(page, engine)
             const points = await page.evaluate(id => {
-                /* global maps */
                 const map = maps.get(id)
                 return [[50.2, 14.46], [50.1, 14.66], [50, 14.26]].map(([lat, lng]) => {
                     const point = id === 'maplibre' ? map.project([lng, lat]) : map.latLngToContainerPoint([lat, lng])
