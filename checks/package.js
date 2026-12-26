@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { JSDOM } from 'jsdom'
 
 const root = new URL('../dist/', import.meta.url)
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
@@ -31,6 +32,24 @@ test('both demo pages serve the same SVG favicon', () => {
         const href = html.match(/<link rel="icon"[^>]*href="([^"]+)"/)?.[1]
         assert.equal(href, 'favicon.svg')
         assert.deepEqual(readFileSync(new URL(href, page)), icon)
+    }
+})
+
+test('both demo builds pair the four tabs with their panels and load the tested MapLibre version', () => {
+    const { devDependencies } = JSON.parse(readFileSync(new URL('../package.json', root)))
+    for (const path of ['../demo/index.html', 'demo/index.html']) {
+        const { document } = new JSDOM(readFileSync(new URL(path, root), 'utf8')).window
+        const tabs = [...document.querySelectorAll('[role=tab]')]
+        const panels = [...document.querySelectorAll('[role=tabpanel]')]
+        assert.deepEqual(tabs.map(tab => tab.id), ['leaflet2', 'leaflet', 'maplibre', 'mapbox'])
+        assert.equal(panels.length, tabs.length)
+        tabs.forEach((tab, index) => {
+            assert.equal(tab.getAttribute('aria-controls'), panels[index].id)
+            assert.equal(panels[index].getAttribute('aria-labelledby'), tab.id)
+            assert.equal(panels[index].hidden, index !== 0)
+        })
+        const css = document.getElementById('css-maplibre')
+        assert.ok(css.href.includes('/maplibre-gl@' + devDependencies['maplibre-gl'] + '/dist/'))
     }
 })
 

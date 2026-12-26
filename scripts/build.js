@@ -54,6 +54,7 @@ const manifest = JSON.parse(await readFile('package.json', 'utf8'), (key, value)
 })
 delete manifest.private
 delete manifest.scripts
+const maplibreVersion = manifest.devDependencies['maplibre-gl']
 delete manifest.devDependencies
 manifest.files = [
     'map-track-pos.js',
@@ -85,6 +86,7 @@ function demoPage(hosted = false) {
     const local = 'map-track-pos.js?v=' + version
     return template
         .replaceAll('{{version}}', version)
+        .replace('{{maplibreVersion}}', maplibreVersion)
         .replace('{{demoHash}}', demoHash)
         .replace('{{cssHash}}', cssHash)
         .replace('{{scriptPath}}', hosted
