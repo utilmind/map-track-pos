@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 — 2026-12-25
+
+- Reorganized the README around installation, examples and the API reference. Moved development and release instructions to [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.1.1/CONTRIBUTING.md).
+- Added a storage-only mode and city links to the interactive demo. Uncheck **Show #hash** to try saving the map view without coordinates in the URL.
+- Simplified URL hash parsing and viewport serialization. The public API, shared links and storage format remain unchanged.
+- Added ESLint checks for TypeScript, JavaScript and React Hooks to the local development workflow.
+
 ## 1.1.0 — 2026-12-24
 
 ### Upgrading from 1.0.0
