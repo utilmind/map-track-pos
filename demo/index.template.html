@@ -52,7 +52,7 @@
         <button id="reset" aria-label="Reset view" title="Reset view">↺ <span>Reset view</span></button>
     </div>
     <section>
-        <div class="stage">
+        <div class="stage" aria-busy="true">
             <div role="tabpanel" id="leaflet2-map" aria-labelledby="leaflet2"></div>
             <div role="tabpanel" id="leaflet-map" aria-labelledby="leaflet" hidden></div>
             <div role="tabpanel" id="maplibre-map" aria-labelledby="maplibre" hidden></div>
@@ -69,12 +69,13 @@
         <span id="hint">Pan or zoom, then switch tabs to compare the same location.</span>
         <span>Leaflet zoom 12 = MapLibre &amp; Mapbox zoom 11</span>
     </footer>
+    <script>{{initial}}</script>
     <article>
         <div>
             <h2>Share a map view with a link</h2>
             <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS to compare the same location.</p>
             <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
-            <p>Uncheck <strong>Show #hash</strong>, move the map and reload the page. The demo restores your view from <code>localStorage</code> without putting coordinates in the URL. Each map engine has its own storage key. <a href="https://github.com/utilmind/map-track-pos#quick-start">Add map-track-pos to your map ↗</a></p>
+            <p>All four tabs share one saved view in <code>localStorage</code>. Uncheck <strong>Show #hash</strong> to keep coordinates out of the URL. Open a shared link to override the saved view. <a href="https://github.com/utilmind/map-track-pos#quick-start">Add map-track-pos to your map ↗</a></p>
         </div>
         <div>
             <h2 id="cities-title">🔖 Try a city in Bounds mode</h2>

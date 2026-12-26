@@ -72,6 +72,7 @@ await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n')
 
 // Keep the local demo URL and provide a flat directory for static hosting.
 const template = await readFile('demo/index.template.html', 'utf8')
+const initial = await readFile('demo/initial.js', 'utf8')
 
 // Demo changes can ship between npm releases.
 async function assetHash(file) {
@@ -85,6 +86,7 @@ function demoPage(hosted = false) {
     const version = encodeURIComponent(manifest.version)
     const local = 'map-track-pos.js?v=' + version
     return template
+        .replace('{{initial}}', () => initial)
         .replaceAll('{{version}}', version)
         .replace('{{maplibreVersion}}', maplibreVersion)
         .replace('{{demoHash}}', demoHash)

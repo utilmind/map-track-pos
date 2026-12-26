@@ -1,13 +1,14 @@
 'use strict'
 
-const tabs = [...document.querySelectorAll('[role=tab]')]
-const panels = [...document.querySelectorAll('[role=tabpanel]')]
-const stage = document.querySelector('.stage')
+const {
+    tabs, stage, showHash, prefix, key, engine: initialEngine, savedEngine,
+    hash, position, centerZoom, select, updateFormat
+} = window.demoState
 const hashField = document.querySelector('#hash')
-const hashLabel = document.querySelector('label[for=hash]')
-const showHash = document.querySelector('#show-hash')
 const copy = document.querySelector('#copy')
-const storageMode = 'map-track-pos.demo.engine'
+// A shared URL wins even over a save from the last five seconds.
+const restoreKey = hash ? false : key
+const fromGL = savedEngine === 'maplibre' || savedEngine === 'mapbox'
 let hashSuffix = ''
 const errorBox = document.querySelector('#error')
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -19,54 +20,16 @@ let active
 let restoredBounds = false
 let view = home
 const formats = document.querySelectorAll('input[name="format"]')
-let isCenterZoom = true
-
-function storageKey(engine) {
-    return showHash.checked ? false : 'map-track-pos.demo.' + engine
-}
-
-function savedPosition(engine) {
-    try {
-        return localStorage.getItem(storageKey(engine))?.split('|')[0] || ''
-    } catch {
-        return ''
-    }
-}
-
-function rememberMode() {
-    hashLabel.textContent = showHash.checked ? 'URL hash' : 'localStorage · ' + storageKey(active)
-    try {
-        if (showHash.checked) {
-            localStorage.removeItem(storageMode)
-        } else {
-            localStorage.setItem(storageMode, active)
-        }
-    } catch {
-        // The map remains usable when storage is blocked.
-    }
-}
-
-function updateFormat() {
-    stage.classList.toggle('bounds', !isCenterZoom)
-    formats[0].checked = isCenterZoom
-    formats[1].checked = !isCenterZoom
-    copy.hidden = !showHash.checked
-    document.querySelector('#hint').textContent = !showHash.checked
-        ? 'Move the map, then reload to restore your view in this browser.'
-        : isCenterZoom
-            ? 'Reopen the link to restore the same center and zoom.'
-            : 'Open the link on a different screen to fit the saved area.'
-}
+let isCenterZoom = centerZoom
 
 showHash.onchange = () => {
-    rememberMode()
-    updateFormat()
+    updateFormat(isCenterZoom)
     publish()
 }
 
 formats.forEach(input => input.onchange = () => {
     isCenterZoom = input.value === 'center'
-    updateFormat()
+    updateFormat(isCenterZoom)
     publish()
 })
 
@@ -93,23 +56,25 @@ function publish(sharedBounds) {
         hashSuffix = url.hash.match(/&.*/)?.[0] || ''
     }
     const map = maps.get(active)
-    if (showHash.checked) {
-        const gl = glHelpers.get(active)
-        const info = gl ? gl.getViewportInfo(map, isCenterZoom ? 0 : -1) : map.getViewportInfo(!isCenterZoom)
-        const serialized = info && info.toString(isCenterZoom)
-        if (!serialized) {
-            return
+    const gl = glHelpers.get(active)
+    const info = gl ? gl.getViewportInfo(map, isCenterZoom ? 0 : -1) : map.getViewportInfo(!isCenterZoom)
+    const serialized = info && info.toString(isCenterZoom)
+    if (!serialized) {
+        return
+    }
+
+    // Use the same viewport for storage and the URL, excluding unrelated hash fields.
+    const value = sharedBounds?.replace(/^#/, '') || serialized
+    url.hash = showHash.checked ? value + hashSuffix : ''
+    hashField.value = showHash.checked ? url.hash : value
+    try {
+        localStorage.setItem(key, value + '|' + Date.now())
+        localStorage.setItem(prefix + 'engine', active)
+        localStorage.setItem(prefix + 'showHash', String(showHash.checked))
+    } catch {
+        if (!showHash.checked) {
+            hashField.value = 'Storage unavailable'
         }
-        url.hash = (sharedBounds || serialized) + hashSuffix
-        hashField.value = url.hash
-    } else {
-        url.hash = ''
-        MapTrackPos.trackMapViewport(map, {
-            mode: isCenterZoom ? 'center-zoom' : 'bounds',
-            syncHash: false,
-            storageKey: storageKey(active)
-        })
-        hashField.value = savedPosition(active) || 'Storage unavailable'
     }
     if (url.href !== location.href) {
         history.replaceState(history.state, '', url)
@@ -134,10 +99,13 @@ function openLeaflet(engine, api, initial) {
         new api.TileLayer(tiles, { attribution, maxZoom: 19 }).addTo(leaflet)
         if (initial) {
             leaflet.restoreViewport(home, {
-                storageKey: storageKey(engine), noHashline: !showHash.checked,
+                storageKey: restoreKey, noHashline: !hash,
                 track: false, animate: false, isCenterZoom,
                 padding: isCenterZoom ? [0, 0] : [1, 1]
             })
+            if (isCenterZoom && fromGL && leaflet.isViewportRestored === 'storage') {
+                leaflet.setZoom(leaflet.getZoom() + 1, { animate: false })
+            }
             restoredBounds = !isCenterZoom && leaflet.isViewportRestored
         }
         registerMap(engine, leaflet)
@@ -149,12 +117,13 @@ function openLeaflet(engine, api, initial) {
     }
 }
 
-// Older city links (including Kyiv) sometimes list SW before NE. MapLibre
-// needs SW first in the bounds array, even when the original hash is reversed.
+// Leaflet saves NW/SE and some city links use SW/NE. GL requires SW followed by NE.
 function applyGLBounds(map, gl, view) {
-    if (view.latSW > view.latNE) {
-        const [ne, sw] = view.bounds.toArray()
-        const bounds = [sw, ne]
+    if (view.latSW > view.latNE || view.lngSW > view.lngNE) {
+        const bounds = [
+            [Math.min(view.lngSW, view.lngNE), Math.min(view.latSW, view.latNE)],
+            [Math.max(view.lngSW, view.lngNE), Math.max(view.latSW, view.latNE)]
+        ]
         gl.applyViewport(map, { ...view, bounds, straightBounds: bounds })
     } else {
         gl.applyViewport(map, view)
@@ -170,8 +139,11 @@ function openGL(engine, api, initial) {
     if (!map) {
         const gl = MapTrackPos.createGLHelpers(api)
         const start = initial
-            ? gl.restoreViewport(camera, isCenterZoom, storageKey(engine), !showHash.checked)
+            ? gl.restoreViewport(camera, isCenterZoom, restoreKey, !hash)
             : camera
+        if (start.restored === 'storage' && !fromGL && !start.bounds) {
+            --start.zoom
+        }
         map = new api.Map({
             container: engine + '-map',
             style: {
@@ -198,6 +170,7 @@ function openGL(engine, api, initial) {
 
 let leaflet2
 let requested
+
 async function loadLibrary(engine) {
     if (engine === 'maplibre') {
         // Resolve the module next to its pinned stylesheet so both versions match.
@@ -221,36 +194,22 @@ async function activate(engine, initial = false) {
         return
     }
 
-    const isGL = engine === 'maplibre' || engine === 'mapbox'
-    let api, loadError
-    try {
-        api = await loadLibrary(engine)
-    } catch (error) {
-        loadError = error
-    }
-    if (requested !== engine || active === engine) {
-        return
-    }
     if (active) {
         maps.get(active).stop()
         view = readView()
+        active = null
     }
-    // Resizing and positioning the next map can emit intermediate moveend events.
-    active = null
-    document.querySelector('#css-leaflet2').disabled = engine !== 'leaflet2'
-    document.querySelector('#css-leaflet').disabled = engine !== 'leaflet'
-    stage.dataset.engine = engine
-    tabs.forEach((tab, index) => {
-        const selected = tab.id === engine
-        panels[index].hidden = !selected
-        tab.setAttribute('aria-selected', String(selected))
-        tab.tabIndex = selected ? 0 : -1
-    })
+    select(engine)
+    stage.setAttribute('aria-busy', 'true')
     errorBox.hidden = true
+    const isGL = engine === 'maplibre' || engine === 'mapbox'
     try {
-        if (loadError) {
-            throw loadError
+        const api = await loadLibrary(engine)
+        if (requested !== engine || active === engine) {
+            return
         }
+        document.querySelector('#css-leaflet2').disabled = engine !== 'leaflet2'
+        document.querySelector('#css-leaflet').disabled = engine !== 'leaflet'
         if (isGL) {
             openGL(engine, api, initial)
         } else {
@@ -258,6 +217,10 @@ async function activate(engine, initial = false) {
         }
         active = engine
     } catch (error) {
+        if (requested !== engine) {
+            return
+        }
+        stage.setAttribute('aria-busy', 'false')
         console.error(error)
         const name = document.getElementById(engine).textContent
         errorBox.textContent = 'Could not open ' + name + '. Check your connection' +
@@ -268,14 +231,8 @@ async function activate(engine, initial = false) {
 
     // Fitting a different aspect ratio reveals extra ground. Keep the original
     // bounds link until the user actually changes the view.
-    if (!showHash.checked) {
-        rememberMode()
-    }
-    if (initial && restoredBounds) {
-        hashField.value = showHash.checked ? location.hash : savedPosition(active)
-    } else {
-        publish()
-    }
+    stage.setAttribute('aria-busy', 'false')
+    publish(initial && restoredBounds ? position : undefined)
 }
 
 tabs.forEach((tab, index) => {
@@ -300,7 +257,7 @@ document.querySelector('.cities').onclick = event => {
     }
     event.preventDefault()
     isCenterZoom = false
-    updateFormat()
+    updateFormat(isCenterZoom)
 
     const map = maps.get(active)
     const gl = glHelpers.get(active)
@@ -340,23 +297,7 @@ copy.onclick = async () => {
 }
 
 function startDemo() {
-    let engine = new URL(location.href).searchParams.get('engine')
-    // A shared URL always wins over this browser's storage preference.
-    if (!location.hash) {
-        try {
-            const savedEngine = localStorage.getItem(storageMode)
-            showHash.checked = !savedEngine
-            engine = engine || savedEngine
-        } catch {
-            showHash.checked = true
-        }
-    } else {
-        showHash.checked = true
-    }
-    const position = showHash.checked ? location.hash.split('&', 1)[0] : savedPosition(engine)
-    isCenterZoom = !position.includes('x')
-    updateFormat()
-    activate(tabs.some(tab => tab.id === engine) ? engine : 'leaflet2', true)
+    activate(initialEngine, true)
 }
 
 const fallback = document.querySelector('script[data-fallback]')?.dataset.fallback

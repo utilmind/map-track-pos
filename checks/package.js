@@ -53,6 +53,32 @@ test('both demo builds pair the four tabs with their panels and load the tested 
     }
 })
 
+test('the demo selects the saved tab and shared view before deferred scripts run', () => {
+    const html = readFileSync(new URL('demo/index.html', root), 'utf8')
+    for (const [suffix, engine, showHash, format] of [
+        ['', 'maplibre', false, 'bounds'],
+        ['?engine=leaflet', 'leaflet', false, 'bounds'],
+        ['?engine=mapbox#44,22,9z', 'mapbox', true, 'center'],
+        ['?engine=unknown', 'leaflet2', false, 'bounds']
+    ]) {
+        const { window } = new JSDOM(html, {
+            url: 'https://example.org/' + suffix,
+            runScripts: 'dangerously',
+            beforeParse({ localStorage }) {
+                localStorage.setItem('map-track-pos.demo.engine', 'maplibre')
+                localStorage.setItem('map-track-pos.demo.showHash', 'false')
+                localStorage.setItem('map-track-pos.demo.pos', '50,30x49,29|123')
+            }
+        })
+        const { document } = window
+        assert.equal(document.querySelector('[aria-selected=true]').id, engine)
+        assert.equal(document.querySelector('[role=tabpanel]:not([hidden])').id, engine + '-map')
+        assert.equal(document.querySelector('#show-hash').checked, showHash)
+        assert.equal(document.querySelector('[name=format]:checked').value, format)
+        window.close()
+    }
+})
+
 test('only the hosted demo uses pinned jsDelivr with a local fallback', () => {
     const { version } = JSON.parse(readFileSync(new URL('../package.json', root), 'utf8'))
     const suffix = '?v=' + encodeURIComponent(version)

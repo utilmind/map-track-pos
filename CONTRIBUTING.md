@@ -36,7 +36,7 @@ The demo fetches map libraries and OpenStreetMap raster tiles over the network. 
 1. Open the demo with no saved preferences. Check that Leaflet 2 opens first. Pan and switch to Leaflet 1, [MapLibre GL JS](http://127.0.0.1:8000/demo/?engine=maplibre) and Mapbox GL JS. Only the active tab should update the URL. The `engine` query parameter selects `leaflet2`, `leaflet`, `maplibre` or `mapbox`.
 2. Compare the center and ground scale across tabs. Leaflet zoom 12 corresponds to zoom 11 in both GL engines. Rotate and tilt the map, then switch directly between the two GL tabs to check that orientation is preserved.
 3. Try **Center + zoom** and **Bounds**. Open the Kyiv link (its corners are in reverse order), copy the URL and check on a narrower screen that the saved area still fits.
-4. Uncheck **Show #hash**, move the map and reload. Verify that the URL has no coordinates and the correct engine restores its own view. Open a shared link and verify that it takes priority.
+4. Test with **Show #hash** on and off. Verify that only the active tab writes to `map-track-pos.demo.pos`. Open the demo without a hash on another engine and compare the restored view. Open a shared link immediately after a save and verify that the link takes priority.
 5. Check the toolbar, logo and favicon at desktop and mobile widths. For the hosted preview, block the plugin request to jsDelivr and reload to exercise the fallback.
 
 ## Make a change

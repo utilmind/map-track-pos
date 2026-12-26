@@ -23,7 +23,7 @@ Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1
 
 In the local demo, open `/demo/?engine=maplibre`. Rotate or tilt the map, then switch to Mapbox GL JS. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
 
-Uncheck **Show #hash**, move the map and reload. The demo restores the view from a separate `localStorage` key for each engine. Opening a shared link overrides this demo preference.
+All four tabs in the local demo share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
 ## Installation
 
@@ -236,7 +236,7 @@ Every pair in the URL is `latitude,longitude`. The letter `x` separates opposite
 | Leaflet bounds (NW × SE) | `#50.50,30.40x50.40,30.65` |
 | MapLibre or Mapbox bounds (NE × SW) | `#50.50,30.65x50.40,30.40` |
 
-MapLibre and Mapbox share the same format and can append nonzero bearing (`b`) and pitch (`p`) in degrees. Use a separate storage key for Leaflet because its corner convention and zoom scale differ.
+MapLibre and Mapbox share the same format and can append nonzero bearing (`b`) and pitch (`p`) in degrees. When sharing a storage key with Leaflet, remember which engine saved the view. The demo adjusts the zoom by one level and normalizes the corners when switching between Leaflet and GL.
 
 The plugin reads the hash on restore and does not listen for later `hashchange` events. Updates use `history.replaceState()`, preserving `history.state` without adding a history entry for every move.
 

@@ -33,6 +33,11 @@ header a:hover { background: #29444a }
 #reset { padding-inline: 4px }
 section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 3px 18px #1a433b14, 0 0 0 1px #d7e1df }
 .stage { height: clamp(300px, 60vh, 740px); position: relative; background: #dce7e4 }
+@media (scripting: enabled) {
+    main:not(.ready) :is(.toolbar, section, footer) { visibility: hidden }
+}
+.stage[aria-busy=true] { background: #dce7e4 url(favicon.svg) center / 32px no-repeat }
+.stage[aria-busy=true]::after, .stage[aria-busy=true]::before { display: none }
 [role=tabpanel] { height: 100% }
 .stage:not(.bounds)::after {
     content: "";
