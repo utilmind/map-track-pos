@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { JSDOM } from 'jsdom'
 
 const root = new URL('../dist/', import.meta.url)
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
@@ -31,6 +32,56 @@ test('both demo pages serve the same SVG favicon', () => {
         const href = html.match(/<link rel="icon"[^>]*href="([^"]+)"/)?.[1]
         assert.equal(href, 'favicon.svg')
         assert.deepEqual(readFileSync(new URL(href, page)), icon)
+    }
+})
+
+test('both demo builds pair the four tabs with their panels and load the tested MapLibre version', () => {
+    const { devDependencies } = JSON.parse(readFileSync(new URL('../package.json', root)))
+    for (const path of ['../demo/index.html', 'demo/index.html']) {
+        const { document } = new JSDOM(readFileSync(new URL(path, root), 'utf8')).window
+        const tabs = [...document.querySelectorAll('[role=tab]')]
+        const panels = [...document.querySelectorAll('[role=tabpanel]')]
+        assert.deepEqual(tabs.map(tab => tab.id), ['leaflet2', 'leaflet', 'maplibre', 'mapbox'])
+        assert.equal(panels.length, tabs.length)
+        tabs.forEach((tab, index) => {
+            assert.equal(tab.getAttribute('aria-controls'), panels[index].id)
+            assert.equal(panels[index].getAttribute('aria-labelledby'), tab.id)
+            assert.equal(panels[index].hidden, index !== 0)
+        })
+        assert.equal(document.querySelectorAll('link[rel=stylesheet]').length, 1)
+        assert.equal(document.querySelector('link[rel=stylesheet]').id, 'demo-css')
+        assert.equal(document.querySelectorAll('script[src]').length, 2)
+        for (const tab of tabs) {
+            assert.match(tab.dataset.src, /^https:\/\/.+\/dist\/.+\.m?js$/)
+        }
+        const moduleUrl = document.getElementById('maplibre').dataset.src
+        assert.ok(moduleUrl.includes('/maplibre-gl@' + devDependencies['maplibre-gl'] + '/dist/'))
+    }
+})
+
+test('the demo selects the saved tab and shared view before deferred scripts run', () => {
+    const html = readFileSync(new URL('demo/index.html', root), 'utf8')
+    for (const [suffix, engine, showHash, format] of [
+        ['', 'maplibre', false, 'bounds'],
+        ['?engine=leaflet', 'leaflet', false, 'bounds'],
+        ['?engine=mapbox#44,22,9z', 'mapbox', true, 'center'],
+        ['?engine=unknown', 'leaflet2', false, 'bounds']
+    ]) {
+        const { window } = new JSDOM(html, {
+            url: 'https://example.org/' + suffix,
+            runScripts: 'dangerously',
+            beforeParse({ localStorage }) {
+                localStorage.setItem('map-track-pos.demo.engine', 'maplibre')
+                localStorage.setItem('map-track-pos.demo.showHash', 'false')
+                localStorage.setItem('map-track-pos.demo.pos', '50,30x49,29|123')
+            }
+        })
+        const { document } = window
+        assert.equal(document.querySelector('[aria-selected=true]').id, engine)
+        assert.equal(document.querySelector('[role=tabpanel]:not([hidden])').id, engine + '-map')
+        assert.equal(document.querySelector('#show-hash').checked, showHash)
+        assert.equal(document.querySelector('[name=format]:checked').value, format)
+        window.close()
     }
 })
 

@@ -3,10 +3,11 @@
 [![npm version](https://img.shields.io/npm/v/map-track-pos)](https://www.npmjs.com/package/map-track-pos)
 [![jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/map-track-pos/badge)](https://www.jsdelivr.com/package/npm/map-track-pos)
 [![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
-[![Gzip 3.05 KiB](https://img.shields.io/badge/gzip-3.05%20KiB-00765f)](#development)
+[![MapLibre GL JS 6.23.1](https://img.shields.io/badge/MapLibre%20GL%20JS-6.23.1-285daa)](#maplibre-gl-js)
+[![Gzip 3.30 KiB](https://img.shields.io/badge/gzip-3.30%20KiB-00765f)](#development)
 [![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
 
-**Save and restore the last map view using `localStorage`, the URL hash, or both.** Works with Leaflet and Mapbox GL JS.
+**Save and restore the last map view using `localStorage`, the URL hash, or both.** Works with Leaflet, MapLibre GL JS and Mapbox GL JS.
 
 [Live demo](https://map-track-pos.utilmind.com/) · [Installation](#installation) · [Quick start](#quick-start) · [API reference](#api-reference) · [Changelog](./CHANGELOG.md)
 
@@ -17,9 +18,11 @@
 
 ## Live demo
 
-Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox). Pan the map, switch tabs to compare the same location, then choose **Copy link**.
+Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet), [MapLibre GL JS](https://map-track-pos.utilmind.com/?engine=maplibre) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox). Pan the map, switch tabs to compare the same location, then choose **Copy link**.
 
-Uncheck **Show #hash**, move the map and reload. The demo restores the view from a separate `localStorage` key for each engine. Opening a shared link overrides this demo preference.
+Rotate or tilt the map in MapLibre, then switch to Mapbox. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
+
+All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
 ## Installation
 
@@ -27,27 +30,27 @@ Uncheck **Show #hash**, move the map and reload. The demo restores the view from
 npm install map-track-pos
 ```
 
-With pnpm, run `pnpm add map-track-pos`.
+With pnpm, run `pnpm add map-track-pos`. Supply your own map library and its CSS.
 
 ### CDN
 
 For a classic script, load your map library and its CSS first, then add the plugin.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.js"></script>
 ```
 
-The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.src.js).
+The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.src.js).
 
 ### Requirements
 
-Use an ES2020 browser and your existing map library. The demo uses Leaflet 1.9.4, Leaflet 2.0.0-beta.6 and Mapbox GL JS 1.13.3. Mapbox requires WebGL. React is optional.
+Use an ES2020 browser. The demo uses Leaflet 1.9.4, Leaflet 2.0.0-beta.6, MapLibre GL JS 6.23.1 and Mapbox GL JS 1.13.3. Both GL engines require WebGL. React is optional.
 
 ## Quick start
 
 ### JavaScript and TypeScript
 
-Pass an existing Leaflet or Mapbox GL JS map with an initial view.
+Pass an existing Leaflet, MapLibre GL JS or Mapbox GL JS map with an initial view.
 
 ```js
 import { bindViewport } from 'map-track-pos'
@@ -105,7 +108,7 @@ Both formats are recognized on restore. The selected mode determines what gets s
 | `restore` | `true` | Set to `false` to keep the initial view when attaching `bindViewport` or the React hook. |
 | `track` | `true` | Set to `false` on the first Leaflet `restoreViewport` call to restore once without attaching listeners. |
 
-The classic Mapbox helpers take the first three settings as positional arguments. The [manual Mapbox API](#mapbox-with-an-existing-map-lifecycle) uses `mode` and `syncHash` instead.
+The [GL helpers](#gl-helpers) take the first three settings as positional arguments. The [manual GL API](#manual-tracking-for-maplibre-and-mapbox) uses `mode` and `syncHash` instead.
 
 ## Integration examples
 
@@ -118,7 +121,7 @@ For a standalone page, load both ES modules directly. This example uses `bindVie
 <div id="map" style="height: 400px"></div>
 <script type="module">
     import { LeafletMap, TileLayer } from 'https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js'
-    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.src.js'
+    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.src.js'
 
     const map = new LeafletMap('map').setView([50.4501, 30.5234], 12)
     bindViewport(map, { storageKey: 'city-map' })
@@ -143,6 +146,42 @@ const map = L.map('map').restoreViewport([50.4501, 30.5234, 12], {
 
 Add your tile layer as usual. The first call starts tracking automatically. Later calls do not replace the original handlers. `map.remove()` detaches them.
 
+### MapLibre GL JS
+
+Leave MapLibre’s built-in `hash` option off so only one tracker updates the URL. Given a map container and a MapLibre style, you can restore and track bounds like this.
+
+```js
+import { Map } from 'maplibre-gl'
+import { bindViewport } from 'map-track-pos'
+
+const map = new Map({
+    container: 'map',
+    style,
+    center: [30.5234, 50.4501],
+    zoom: 11
+})
+
+const dispose = bindViewport(map, {
+    storageKey: 'city-map-maplibre',
+    isCenterZoom: false
+})
+```
+
+In React, pass the native MapLibre map to [`useMapTrackPos`](#react) instead. To parse a link and apply it once without attaching a tracker, use the [GL helpers](#gl-helpers).
+
+```js
+import { LngLatBounds } from 'maplibre-gl'
+import { createGLHelpers } from 'map-track-pos'
+
+const gl = createGLHelpers({ LngLatBounds })
+const view = gl.getViewportInfo('#50.50,30.65x50.40,30.40')
+if (view) {
+    gl.applyViewport(map, view)
+}
+```
+
+You can also pass the entire module, for example `createGLHelpers(maplibregl)` or `createGLHelpers(mapboxgl)`. Each call returns independent helpers and leaves the module untouched. With the [classic script](#cdn), call `MapTrackPos.createGLHelpers(maplibregl)`.
+
 ### Mapbox GL JS
 
 With the [classic plugin](#cdn), restore the camera before creating the map. Leave Mapbox’s built-in `hash` option disabled so only one writer updates the URL.
@@ -165,21 +204,23 @@ const map = new mapboxgl.Map({
 map.on('moveend', () => mapboxgl.trackViewport(map, true, key))
 ```
 
-### Mapbox with an existing map lifecycle
+<a id="mapbox-with-an-existing-map-lifecycle"></a>
 
-With your Mapbox token and `style` configured, restore the camera before the first frame. Call `trackMapViewport` inside your existing `moveend` handler. Neither helper attaches listeners.
+### Manual tracking for MapLibre and Mapbox
+
+If your app already handles `moveend`, restore the camera before creating the map and save the view in your handler. Neither helper attaches listeners. Use your engine’s `Map` constructor and style.
 
 ```js
 import { restoreMapViewport, trackMapViewport } from 'map-track-pos'
 
-const options = { storageKey: 'city-map-mapbox', mode: 'bounds' }
+const options = { storageKey: 'city-map-gl', mode: 'bounds' }
 const camera = restoreMapViewport({ center: [30.5234, 50.4501], zoom: 12 }, options)
-const map = new mapboxgl.Map({ container: 'map', style, ...camera })
+const map = new maplibregl.Map({ container: 'map', style, ...camera })
 
 map.on('moveend', () => trackMapViewport(map, options))
 ```
 
-Choose `'bounds'` or `'center-zoom'` (default). In TypeScript, type `options` as `MapViewportOptions` from `map-track-pos`. Set `syncHash: false` for storage only. Mapbox expects `[longitude, latitude]` for the center.
+For Mapbox, use `new mapboxgl.Map(...)`. Both engines expect `[longitude, latitude]` for the center. Choose `'bounds'` or `'center-zoom'` (default). In TypeScript, type `options` as `MapViewportOptions` from `map-track-pos`. Set `syncHash: false` for storage only.
 
 ## URL hash format
 
@@ -188,11 +229,11 @@ Every pair in the URL is `latitude,longitude`. The letter `x` separates opposite
 | View | Example |
 | --- | --- |
 | Center and zoom | `#50.4501,30.5234,12z` |
-| Mapbox with bearing and pitch | `#50.4501,30.5234,12z,45b,30p` |
+| MapLibre or Mapbox with bearing and pitch | `#50.4501,30.5234,12z,45b,30p` |
 | Leaflet bounds (NW × SE) | `#50.50,30.40x50.40,30.65` |
-| Mapbox bounds (NE × SW) | `#50.50,30.65x50.40,30.40` |
+| MapLibre or Mapbox bounds (NE × SW) | `#50.50,30.65x50.40,30.40` |
 
-Mapbox can append nonzero bearing (`b`) and pitch (`p`) in degrees to either format. Use separate storage keys for the two engines. Their corner conventions and zoom scales differ.
+MapLibre and Mapbox share the same format and can append nonzero bearing (`b`) and pitch (`p`) in degrees. When sharing a storage key with Leaflet, remember which engine saved the view. The demo adjusts the zoom by one level and normalizes the corners when switching between Leaflet and GL.
 
 The plugin reads the hash on restore and does not listen for later `hashchange` events. Updates use `history.replaceState()`, preserving `history.state` without adding a history entry for every move.
 
@@ -228,9 +269,10 @@ Import from `map-track-pos` unless indicated. Imports are safe on the server. Bi
 | Export | Purpose |
 | --- | --- |
 | `bindViewport(map, options)` | Restore and track an existing map. Returns a cleanup function. |
-| `restoreMapViewport(defaultView, options)` | Return initial Mapbox camera options before construction. |
+| `restoreMapViewport(defaultView, options)` | Return initial MapLibre or Mapbox camera options before construction. |
 | `trackMapViewport(map, options)` | Save the current view once from your own handler. |
 | `installLeaflet(Leaflet)` | Register the Leaflet methods below. |
+| `createGLHelpers(library)` | Return [GL helpers](#gl-helpers) for MapLibre or Mapbox without modifying the library. |
 | `installMapbox(mapboxgl)` | Register the Mapbox helpers on the mutable default export. |
 | `useMapTrackPos(map, options)` | React hook from `map-track-pos/react`. Cleans up when the map or settings change or the component unmounts. |
 
@@ -246,9 +288,11 @@ Import from `map-track-pos` unless indicated. Imports are safe on the server. Bi
 
 Existing apps can keep using `map.restoreViewport(center, zoom, options)` and the `storageName` alias for `storageKey`. See the [upgrade notes](./CHANGELOG.md).
 
-### Mapbox helpers
+<a id="mapbox-helpers"></a>
 
-These functions are available on `mapboxgl` after registration.
+### GL helpers
+
+These functions are available on the object returned by `createGLHelpers()` and on `mapboxgl` after classic registration. TypeScript infers the library's bounds type in `GLHelpers` and `GLView`.
 
 | Function | Purpose |
 | --- | --- |
@@ -257,16 +301,16 @@ These functions are available on `mapboxgl` after registration.
 | `getViewportInfo(map, needBounds)` | Pass `true` for bounds or `-1` to include unrotated bounds. |
 | `getViewportInfo(hash)` | Parse a viewport string with or without `#`. |
 | `applyViewport(map, view, options)` | Apply a view or string to a visible, sized map. |
-| `getStraightBounds(map)` | Temporarily reset bearing and pitch to measure bounds. This can trigger map events. |
+| `getStraightBounds(map)` | Calculate north-up, untilted bounds for a flat Web Mercator map without moving the camera or firing map events. For other reported projections or an unmeasurable canvas, return the current bounds. |
 | `latLngToStr(latLng, numClass)` | Format a `{ lat, lng }` object or `[lat, lng]` pair with compass directions. |
 
-Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `mapboxgl.getViewportInfo(map)` (Mapbox) for the center and zoom without `#`. For bounds, request them first and call `.toString(false)`.
+Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `gl.getViewportInfo(map)` (MapLibre or Mapbox) for the center and zoom without `#`. For bounds, request them first and call `.toString(false)`.
 
 <a id="local-tests"></a>
 
 ## Development
 
-See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.1.1/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions.
+See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.2.0/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` for the MapLibre integration or `npm run test:demo` for browser tests of the demo.
 
 ## Author
 

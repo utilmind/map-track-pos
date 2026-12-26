@@ -33,6 +33,11 @@ header a:hover { background: #29444a }
 #reset { padding-inline: 4px }
 section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 3px 18px #1a433b14, 0 0 0 1px #d7e1df }
 .stage { height: clamp(300px, 60vh, 740px); position: relative; background: #dce7e4 }
+@media (scripting: enabled) {
+    main:not(.ready) :is(.toolbar, section, footer) { visibility: hidden }
+}
+.stage[aria-busy=true] { background: #dce7e4 url(favicon.svg) center / 32px no-repeat }
+.stage[aria-busy=true]::after, .stage[aria-busy=true]::before { display: none }
 [role=tabpanel] { height: 100% }
 .stage:not(.bounds)::after {
     content: "";
@@ -63,9 +68,9 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 }
 .stage.bounds::before { top: 0; left: 0 }
 .stage.bounds::after { bottom: 0; right: 0; transform: rotate(180deg); border-radius: 0 }
-/* Mapbox encodes NE and SW, mirroring Leaflet's NW and SE. */
-.stage.bounds[data-engine=mapbox]::before { left: auto; right: 0; transform: scaleX(-1) }
-.stage.bounds[data-engine=mapbox]::after { right: auto; left: 0; transform: scaleY(-1) }
+/* Both GL engines encode NE and SW, mirroring Leaflet's NW and SE. */
+.stage.bounds:is([data-engine=maplibre], [data-engine=mapbox])::before { left: auto; right: 0; transform: scaleX(-1) }
+.stage.bounds:is([data-engine=maplibre], [data-engine=mapbox])::after { right: auto; left: 0; transform: scaleY(-1) }
 .stage.bounds .leaflet-bottom.leaflet-left { max-width: 78% }
 #error { position: absolute; inset: 0; padding: 30px; z-index: 600; background: #fff }
 .readout { padding: 16px 22px }
@@ -76,7 +81,7 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 .modes label { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 600 14px system-ui }
 .modes input { margin: 0; accent-color: #00765f; width: 16px; height: 16px }
 .modes label:first-child { border-right: 1px solid #c7d6d3; padding-right: 16px }
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
     .toolbar { flex-wrap: wrap }
     .modes { order: 1; width: 100%; border: 0; padding: 0; gap: 22px }
     .modes label { min-height: 32px }
@@ -84,7 +89,7 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 #copy { background: #00765f; color: white; min-width: 105px }
 #copy:hover { background: #005746 }
 footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
-@media (max-width: 540px) {
+@media (max-width: 660px) {
     main { padding-top: 14px }
     .toolbar { margin: 14px 0 10px }
     [role=tablist] { width: 100% }
@@ -103,6 +108,9 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     #copy { width: 100% }
     .stage { height: 53svh }
     footer { gap: 3px }
+}
+@media (max-width: 420px) {
+    [role=tablist] { display: grid; grid-template-columns: 1fr 1fr }
 }
 @media (max-width: 359px) {
     .toolbar { column-gap: 4px }

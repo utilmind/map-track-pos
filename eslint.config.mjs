@@ -13,6 +13,10 @@ export default defineConfig(
     ]),
     js.configs.recommended,
     {
+        files: ['checks/*.ts'],
+        extends: [tseslint.configs.strict]
+    },
+    {
         files: ['src/**/*.ts'],
         extends: [tseslint.configs.strictTypeChecked],
         languageOptions: {
@@ -60,8 +64,6 @@ export default defineConfig(
             sourceType: 'script',
             globals: {
                 ...globals.browser,
-                L: 'readonly',
-                mapboxgl: 'readonly',
                 MapTrackPos: 'readonly'
             }
         }
