@@ -48,8 +48,14 @@ test('both demo builds pair the four tabs with their panels and load the tested 
             assert.equal(panels[index].getAttribute('aria-labelledby'), tab.id)
             assert.equal(panels[index].hidden, index !== 0)
         })
-        const css = document.getElementById('css-maplibre')
-        assert.ok(css.href.includes('/maplibre-gl@' + devDependencies['maplibre-gl'] + '/dist/'))
+        assert.equal(document.querySelectorAll('link[rel=stylesheet]').length, 1)
+        assert.equal(document.querySelector('link[rel=stylesheet]').id, 'demo-css')
+        assert.equal(document.querySelectorAll('script[src]').length, 2)
+        for (const tab of tabs) {
+            assert.match(tab.dataset.src, /^https:\/\/.+\/dist\/.+\.m?js$/)
+        }
+        const moduleUrl = document.getElementById('maplibre').dataset.src
+        assert.ok(moduleUrl.includes('/maplibre-gl@' + devDependencies['maplibre-gl'] + '/dist/'))
     }
 })
 

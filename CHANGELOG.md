@@ -11,7 +11,8 @@
 
 ### Changed
 
-- The demo selects the initial tab before loading the map and saves one view across all four tabs. **Show #hash** controls URL sharing independently of storage. Shared links always take priority in the demo.
+- The demo selects the initial tab before loading the map. Each engine’s JavaScript and CSS load only when its tab first opens.
+- All four demo tabs share one saved view. **Show #hash** controls URL sharing independently of storage. Shared links always take priority in the demo.
 
 - On flat Web Mercator maps, MapLibre and Mapbox now calculate north-up bounds at zero pitch without moving the camera or firing extra map events. The calculation accounts for canvas size and padding. For other reported projections or an unmeasurable canvas, the plugin uses the current bounds.
 - Existing Mapbox registrations, URL formats and stored views remain compatible. MapLibre and Mapbox use the same viewport format.

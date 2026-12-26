@@ -29,7 +29,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - [Local demo](http://127.0.0.1:8000/demo/) loads the current build from `../dist/map-track-pos.js`. Use this page to test plugin changes.
 - [Hosted demo preview](http://127.0.0.1:8000/dist/demo/) loads the version in `package.json` from jsDelivr. If the CDN script fails or lacks `createGLHelpers`, the page loads the adjacent `map-track-pos.js`. A published version can mask local changes here.
 
-The demo fetches map libraries and OpenStreetMap raster tiles over the network. MapLibre GL JS and Mapbox GL JS share a raster style and require WebGL. No access token is needed. The build pins the MapLibre stylesheet and module to the version tested in this checkout.
+The demo requests each engine’s JavaScript and CSS together on first use. In the browser’s Network panel, check that opening a direct link loads only the requested engine and revisiting a tab reuses its assets. MapLibre GL JS and Mapbox GL JS share an OpenStreetMap raster style and require WebGL. No access token is needed. The build pins the MapLibre stylesheet and module to the version tested in this checkout.
 
 ### Check the demo in a browser
 

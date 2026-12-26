@@ -168,24 +168,46 @@ function openGL(engine, api, initial) {
     }
 }
 
-let leaflet2
+const assets = new Map()
 let requested
 
+// Share pending requests across rapid tab switches. A failed asset can be retried.
+function loadAsset(url, engine) {
+    if (!assets.has(url)) {
+        const pending = new Promise((resolve, reject) => {
+            const element = document.createElement(engine ? 'link' : 'script')
+            if (engine) {
+                element.rel = 'stylesheet'
+                element.href = url
+                element.dataset.engine = engine
+            } else {
+                element.src = url
+            }
+            element.onload = resolve
+            element.onerror = () => {
+                assets.delete(url)
+                element.remove()
+                reject(new Error('Could not load ' + url))
+            }
+            document.getElementById('demo-css').before(element)
+        })
+        assets.set(url, pending)
+    }
+    return assets.get(url)
+}
+
 async function loadLibrary(engine) {
-    if (engine === 'maplibre') {
-        // Resolve the module next to its pinned stylesheet so both versions match.
-        const css = document.querySelector('#css-maplibre')
-        return import(new URL('maplibre-gl.mjs', css.href).href)
+    const { src, global } = document.getElementById(engine).dataset
+    // Each distribution pairs its JS entry point with a matching stylesheet.
+    const style = loadAsset(src.replace(/\.m?js$/, '.css'), engine)
+    const script = global ? loadAsset(src) : import(src)
+
+    // Leaflet 1 and 2 share class names, so only the active stylesheet may apply.
+    for (const css of document.querySelectorAll('link[data-engine]')) {
+        css.media = css.dataset.engine === engine ? 'all' : 'not all'
     }
-    if (engine === 'leaflet2') {
-        if (!leaflet2) {
-            const api = await import('https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js')
-            MapTrackPos.installLeaflet(api)
-            leaflet2 = api
-        }
-        return leaflet2
-    }
-    return engine === 'mapbox' ? mapboxgl : L
+    const [api] = await Promise.all([script, style])
+    return global ? window[global] : api
 }
 
 async function activate(engine, initial = false) {
@@ -208,11 +230,12 @@ async function activate(engine, initial = false) {
         if (requested !== engine || active === engine) {
             return
         }
-        document.querySelector('#css-leaflet2').disabled = engine !== 'leaflet2'
-        document.querySelector('#css-leaflet').disabled = engine !== 'leaflet'
         if (isGL) {
             openGL(engine, api, initial)
         } else {
+            if (!maps.has(engine)) {
+                MapTrackPos.installLeaflet(api)
+            }
             openLeaflet(engine, api, initial)
         }
         active = engine

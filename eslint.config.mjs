@@ -64,8 +64,6 @@ export default defineConfig(
             sourceType: 'script',
             globals: {
                 ...globals.browser,
-                L: 'readonly',
-                mapboxgl: 'readonly',
                 MapTrackPos: 'readonly'
             }
         }
