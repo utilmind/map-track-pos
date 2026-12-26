@@ -13,6 +13,10 @@ export default defineConfig(
     ]),
     js.configs.recommended,
     {
+        files: ['checks/*.ts'],
+        extends: [tseslint.configs.strict]
+    },
+    {
         files: ['src/**/*.ts'],
         extends: [tseslint.configs.strictTypeChecked],
         languageOptions: {

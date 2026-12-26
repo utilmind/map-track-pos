@@ -55,7 +55,15 @@ npm run size
 
 `npm run check` runs `npm run lint`, `npm run typecheck` and `npm test` in order. ESLint checks JavaScript and TypeScript, including type-aware rules for `src/` and React Hooks rules. Warnings fail the check. Use `npm run lint:fix` to apply automatic fixes and review the diff.
 
-`npm test` rebuilds with type checking, runs the core tests, then checks the package, both Leaflet versions in jsdom and React rendering and cleanup. The Leaflet tests do not fetch tiles. Browser checks cover the live Mapbox integration.
+`npm test` rebuilds with type checking, runs the core tests and checks the package, both Leaflet versions in jsdom, React rendering and cleanup, and MapLibre. Check the live Mapbox integration in the demo.
+
+### MapLibre regression tests
+
+Run `npm run test:maplibre` to rebuild and run just the MapLibre checks. They compile a TypeScript consumer against the generated declarations and parse links with the real MapLibre ES module. The WebGL tests run in headless Chromium using Playwright Core, local scripts and an empty style. They need no running server, CDN, tiles or access token.
+
+Use an installed Chrome, set `CHROME_PATH` to a Chromium executable, or run `npx playwright-core install chromium`. The dedicated command requires a working browser with WebGL. If no browser is installed, the standard `npm test` and `npm run check` commands report the WebGL group as skipped and still run the type and module checks. An explicit invalid `CHROME_PATH` or a WebGL failure fails the run.
+
+### Quick checks and build size
 
 For a quicker iteration, `npm run typecheck` checks types without writing files. `node --test` runs the core tests against the existing build, so rebuild after editing TypeScript.
 
