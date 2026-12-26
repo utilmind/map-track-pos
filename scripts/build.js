@@ -1,39 +1,39 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename } from 'node:path';
-import { createHash } from 'node:crypto';
-import { build } from 'esbuild';
-import ts from 'typescript';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
+import { createHash } from 'node:crypto'
+import { build } from 'esbuild'
+import ts from 'typescript'
 
 const config = ts.getParsedCommandLineOfConfigFile('tsconfig.json', {}, {
     ...ts.sys,
     onUnRecoverableConfigFileDiagnostic(error) {
-        throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+        throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'))
     }
-});
-const program = ts.createProgram(config.fileNames, { ...config.options, noEmit: false });
+})
+const program = ts.createProgram(config.fileNames, { ...config.options, noEmit: false })
 
 function checkDiagnostics(diagnostics) {
     if (diagnostics.length === 0) {
-        return;
+        return
     }
     throw new Error(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
         getCurrentDirectory: ts.sys.getCurrentDirectory,
         getCanonicalFileName: file => file,
         getNewLine: () => '\n'
-    }));
+    }))
 }
 
 // Reserve map-track-pos.js for the classic bundle. Never overwrite it with an ES module.
-checkDiagnostics(config.errors);
-await mkdir('dist', { recursive: true });
+checkDiagnostics(config.errors)
+await mkdir('dist', { recursive: true })
 const result = program.emit(undefined, (file, contents) => {
-    const name = basename(file);
+    const name = basename(file)
     if (name === 'browser.js' || name === 'browser.d.ts') {
-        return;
+        return
     }
-    ts.sys.writeFile(file.replace(/map-track-pos\.(d\.ts|js)$/, 'map-track-pos.src.$1'), contents);
-});
-checkDiagnostics(result.diagnostics);
+    ts.sys.writeFile(file.replace(/map-track-pos\.(d\.ts|js)$/, 'map-track-pos.src.$1'), contents)
+})
+checkDiagnostics(result.diagnostics)
 
 await build({
     entryPoints: ['src/browser.ts'],
@@ -43,18 +43,18 @@ await build({
     target: 'es2020',
     minify: true,
     legalComments: 'inline'
-});
+})
 
 // The checkout resolves files through dist/. npm and CDNs serve dist/ as the root.
 const manifest = JSON.parse(await readFile('package.json', 'utf8'), (key, value) => {
     if (typeof value === 'string' && value.startsWith('./dist/')) {
-        return './' + value.slice('./dist/'.length);
+        return './' + value.slice('./dist/'.length)
     }
-    return value;
-});
-delete manifest.private;
-delete manifest.scripts;
-delete manifest.devDependencies;
+    return value
+})
+delete manifest.private
+delete manifest.scripts
+delete manifest.devDependencies
 manifest.files = [
     'map-track-pos.js',
     'map-track-pos.src.js',
@@ -62,27 +62,27 @@ manifest.files = [
     'react.js',
     'react.d.ts',
     'CHANGELOG.md'
-];
+]
 
 for (const file of ['LICENSE', 'README.md', 'CHANGELOG.md']) {
-    await copyFile(file, 'dist/' + file);
+    await copyFile(file, 'dist/' + file)
 }
-await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n');
+await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n')
 
 // Keep the local demo URL and provide a flat directory for static hosting.
-const template = await readFile('demo/index.template.html', 'utf8');
+const template = await readFile('demo/index.template.html', 'utf8')
 
 // Demo changes can ship between npm releases.
 async function assetHash(file) {
-    return createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10);
+    return createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10)
 }
 
-const demoHash = await assetHash('demo/demo.js');
-const cssHash = await assetHash('demo/demo.css');
+const demoHash = await assetHash('demo/demo.js')
+const cssHash = await assetHash('demo/demo.css')
 
 function demoPage(hosted = false) {
-    const version = encodeURIComponent(manifest.version);
-    const local = 'map-track-pos.js?v=' + version;
+    const version = encodeURIComponent(manifest.version)
+    const local = 'map-track-pos.js?v=' + version
     return template
         .replaceAll('{{version}}', version)
         .replace('{{demoHash}}', demoHash)
@@ -90,13 +90,13 @@ function demoPage(hosted = false) {
         .replace('{{scriptPath}}', hosted
             ? `https://cdn.jsdelivr.net/npm/${manifest.name}@${version}/map-track-pos.js`
             : '../dist/' + local)
-        .replace('{{fallback}}', hosted ? ` data-fallback="${local}"` : '');
+        .replace('{{fallback}}', hosted ? ` data-fallback="${local}"` : '')
 }
 
-await writeFile('demo/index.html', demoPage());
-await mkdir('dist/demo', { recursive: true });
-for (const file of ['demo.css', 'demo.js', 'preview.png']) {
-    await copyFile('demo/' + file, 'dist/demo/' + file);
+await writeFile('demo/index.html', demoPage())
+await mkdir('dist/demo', { recursive: true })
+for (const file of ['demo.css', 'demo.js', 'favicon.svg', 'preview.png']) {
+    await copyFile('demo/' + file, 'dist/demo/' + file)
 }
-await copyFile('dist/map-track-pos.js', 'dist/demo/map-track-pos.js');
-await writeFile('dist/demo/index.html', demoPage(true));
+await copyFile('dist/map-track-pos.js', 'dist/demo/map-track-pos.js')
+await writeFile('dist/demo/index.html', demoPage(true))

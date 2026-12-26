@@ -66,6 +66,9 @@ tmp/
 temp/
 *.tmp
 
+# Backups
+*.bak
+
 # Local archives / generated patches
 *.zip
 *.tar

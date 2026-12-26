@@ -39,6 +39,9 @@
     "CHANGELOG.md"
   ],
   "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "npm run lint -- --fix",
+    "check": "npm run lint && npm run typecheck && npm test",
     "build": "node scripts/build.js",
     "test": "npm run build && node --test && node --test checks/leaflet.js checks/react.js checks/package.js",
     "typecheck": "tsc --noEmit",
@@ -77,14 +80,20 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "6.1.1",
     "@types/react": "19.3.4",
     "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
     "jsdom": "31.3.0",
     "leaflet": "2.0.0-beta.6",
     "leaflet-v1": "npm:leaflet@1.9.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0"
   },
   "private": true
 }
