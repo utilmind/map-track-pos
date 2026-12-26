@@ -8,6 +8,8 @@
 
 **Save and restore the last map view using `localStorage`, the URL hash, or both.** Works with Leaflet, MapLibre GL JS and Mapbox GL JS.
 
+> **MapLibre preview.** MapLibre support and `createGLHelpers` are included in this checkout. The npm and CDN examples below still use the published 1.1.1 release, which lacks `createGLHelpers`. [Build and run the four-tab demo locally](./CONTRIBUTING.md#run-the-demo) to try MapLibre.
+
 [Live demo](https://map-track-pos.utilmind.com/) · [Installation](#installation) · [Quick start](#quick-start) · [API reference](#api-reference) · [Changelog](./CHANGELOG.md)
 
 - Remember where a visitor left off across browser sessions.
@@ -19,6 +21,8 @@
 
 Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox). Pan the map, switch tabs to compare the same location, then choose **Copy link**.
 
+In the local demo, open `/demo/?engine=maplibre`. Rotate or tilt the map, then switch to Mapbox GL JS. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
+
 Uncheck **Show #hash**, move the map and reload. The demo restores the view from a separate `localStorage` key for each engine. Opening a shared link overrides this demo preference.
 
 ## Installation
@@ -29,6 +33,8 @@ npm install map-track-pos
 
 With pnpm, run `pnpm add map-track-pos`.
 
+To try the MapLibre preview in an existing app, run `npm ci` and `npm run build` in this checkout. In your app, run `npm install /path/to/map-track-pos/dist`. Supply your own map library and its CSS.
+
 ### CDN
 
 For a classic script, load your map library and its CSS first, then add the plugin.
@@ -37,11 +43,11 @@ For a classic script, load your map library and its CSS first, then add the plug
 <script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.js"></script>
 ```
 
-The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.src.js).
+The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.src.js).
 
 ### Requirements
 
-Use an ES2020 browser and your existing map library. The demo uses Leaflet 1.9.4, Leaflet 2.0.0-beta.6 and Mapbox GL JS 1.13.3. Mapbox requires WebGL. React is optional.
+Use an ES2020 browser. The demo in this checkout uses Leaflet 1.9.4, Leaflet 2.0.0-beta.6, MapLibre GL JS 6.23.1 and Mapbox GL JS 1.13.3. Both GL engines require WebGL. React is optional.
 
 ## Quick start
 
@@ -105,7 +111,7 @@ Both formats are recognized on restore. The selected mode determines what gets s
 | `restore` | `true` | Set to `false` to keep the initial view when attaching `bindViewport` or the React hook. |
 | `track` | `true` | Set to `false` on the first Leaflet `restoreViewport` call to restore once without attaching listeners. |
 
-The classic Mapbox helpers take the first three settings as positional arguments. The [manual Mapbox API](#mapbox-with-an-existing-map-lifecycle) uses `mode` and `syncHash` instead.
+The [GL helpers](#gl-helpers) take the first three settings as positional arguments. The [manual GL API](#manual-tracking-for-maplibre-and-mapbox) uses `mode` and `syncHash` instead.
 
 ## Integration examples
 
@@ -145,9 +151,26 @@ Add your tile layer as usual. The first call starts tracking automatically. Late
 
 ### MapLibre GL JS
 
-For automatic tracking, use `bindViewport(map)` or the React hook directly. Leave the map's built-in `hash` option off. If you need to parse a link or apply a view yourself, create helpers using your map library's native `LngLatBounds` class.
+Leave MapLibre’s built-in `hash` option off so only one tracker updates the URL. Given a map container and a MapLibre style, you can restore and track bounds like this.
 
-The new `createGLHelpers` export is available in this branch's build. The published 1.1.1 package does not include it.
+```js
+import { Map } from 'maplibre-gl'
+import { bindViewport } from 'map-track-pos'
+
+const map = new Map({
+    container: 'map',
+    style,
+    center: [30.5234, 50.4501],
+    zoom: 11
+})
+
+const dispose = bindViewport(map, {
+    storageKey: 'city-map-maplibre',
+    isCenterZoom: false
+})
+```
+
+In React, pass the native MapLibre map to [`useMapTrackPos`](#react) instead. To parse a link and apply it once without attaching a tracker, use the [GL helpers](#gl-helpers).
 
 ```js
 import { LngLatBounds } from 'maplibre-gl'
@@ -160,7 +183,7 @@ if (view) {
 }
 ```
 
-You can also pass the entire module, for example `createGLHelpers(maplibregl)` or `createGLHelpers(mapboxgl)`. Each call returns independent helpers and leaves the module untouched. With the classic plugin build, call `MapTrackPos.createGLHelpers(maplibregl)`.
+You can also pass the entire module, for example `createGLHelpers(maplibregl)` or `createGLHelpers(mapboxgl)`. Each call returns independent helpers and leaves the module untouched. With the classic script built from this checkout, call `MapTrackPos.createGLHelpers(maplibregl)`.
 
 ### Mapbox GL JS
 
@@ -184,21 +207,23 @@ const map = new mapboxgl.Map({
 map.on('moveend', () => mapboxgl.trackViewport(map, true, key))
 ```
 
-### Mapbox with an existing map lifecycle
+<a id="mapbox-with-an-existing-map-lifecycle"></a>
 
-With your Mapbox token and `style` configured, restore the camera before the first frame. Call `trackMapViewport` inside your existing `moveend` handler. Neither helper attaches listeners. The same pattern works with `new maplibregl.Map(...)` and a MapLibre style.
+### Manual tracking for MapLibre and Mapbox
+
+If your app already handles `moveend`, restore the camera before creating the map and save the view in your handler. Neither helper attaches listeners. Use your engine’s `Map` constructor and style.
 
 ```js
 import { restoreMapViewport, trackMapViewport } from 'map-track-pos'
 
-const options = { storageKey: 'city-map-mapbox', mode: 'bounds' }
+const options = { storageKey: 'city-map-gl', mode: 'bounds' }
 const camera = restoreMapViewport({ center: [30.5234, 50.4501], zoom: 12 }, options)
-const map = new mapboxgl.Map({ container: 'map', style, ...camera })
+const map = new maplibregl.Map({ container: 'map', style, ...camera })
 
 map.on('moveend', () => trackMapViewport(map, options))
 ```
 
-Choose `'bounds'` or `'center-zoom'` (default). In TypeScript, type `options` as `MapViewportOptions` from `map-track-pos`. Set `syncHash: false` for storage only. Mapbox expects `[longitude, latitude]` for the center.
+For Mapbox, use `new mapboxgl.Map(...)`. Both engines expect `[longitude, latitude]` for the center. Choose `'bounds'` or `'center-zoom'` (default). In TypeScript, type `options` as `MapViewportOptions` from `map-track-pos`. Set `syncHash: false` for storage only.
 
 ## URL hash format
 
@@ -288,7 +313,7 @@ Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `gl.get
 
 ## Development
 
-See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.1.1/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` to check TypeScript, ES modules and MapLibre in headless Chromium.
 
 ## Author
 

@@ -27,7 +27,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 - [Local demo](http://127.0.0.1:8000/demo/) loads the current build from `../dist/map-track-pos.js`. Use this page to test plugin changes.
-- [Hosted demo preview](http://127.0.0.1:8000/dist/demo/) loads the version in `package.json` from jsDelivr. If the CDN script fails, the page loads the adjacent `map-track-pos.js`. A published version can mask local changes here.
+- [Hosted demo preview](http://127.0.0.1:8000/dist/demo/) loads the version in `package.json` from jsDelivr. If the CDN script fails or lacks `createGLHelpers`, the page loads the adjacent `map-track-pos.js`. A published version can mask local changes here.
 
 The demo fetches map libraries and OpenStreetMap raster tiles over the network. MapLibre GL JS and Mapbox GL JS share a raster style and require WebGL. No access token is needed. The build pins the MapLibre stylesheet and module to the version tested in this checkout.
 
@@ -71,7 +71,7 @@ For a quicker iteration, `npm run typecheck` checks types without writing files.
 
 ## Release a package
 
-1. Check the version in `package.json`, update the changelog and review versioned URLs in the README.
+1. Check the version in `package.json`, the lockfile and the source banner. Move the unreleased changes into a dated changelog entry. Remove preview instructions from the README, update CDN URLs and link to the release tag on GitHub for `CONTRIBUTING.md`, which is excluded from the package. Check that demo links point to deployed tabs.
 2. Run `npm run pack:release`. This runs the tests and packs `dist/` into `map-track-pos-<version>.tgz` at the repository root.
 3. Inspect the archive. It should contain `package/map-track-pos.js` at the package root, the ES modules, declarations, package manifest, README, changelog and license. Keep the demo out of the archive.
 4. Install the archive in a separate application and check the imports. Run a dry run against the same archive.

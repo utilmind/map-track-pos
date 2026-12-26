@@ -1,11 +1,13 @@
 {
   "name": "map-track-pos",
   "version": "1.1.1",
-  "description": "Save, restore and share Leaflet and Mapbox GL JS views using the URL hash and localStorage.",
+  "description": "Save, restore and share map views in Leaflet, MapLibre GL JS and Mapbox GL JS using the URL hash and localStorage.",
   "keywords": [
     "leaflet",
     "leaflet-plugin",
     "leaflet2",
+    "maplibre",
+    "maplibre-gl",
     "mapbox",
     "mapbox-gl",
     "map-viewport",
