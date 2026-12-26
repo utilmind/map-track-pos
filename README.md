@@ -3,12 +3,11 @@
 [![npm version](https://img.shields.io/npm/v/map-track-pos)](https://www.npmjs.com/package/map-track-pos)
 [![jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/map-track-pos/badge)](https://www.jsdelivr.com/package/npm/map-track-pos)
 [![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
+[![MapLibre GL JS 6.23.1](https://img.shields.io/badge/MapLibre%20GL%20JS-6.23.1-285daa)](#maplibre-gl-js)
 [![Gzip 3.30 KiB](https://img.shields.io/badge/gzip-3.30%20KiB-00765f)](#development)
 [![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
 
 **Save and restore the last map view using `localStorage`, the URL hash, or both.** Works with Leaflet, MapLibre GL JS and Mapbox GL JS.
-
-> **MapLibre preview.** MapLibre support and `createGLHelpers` are included in this checkout. The npm and CDN examples below still use the published 1.1.1 release, which lacks `createGLHelpers`. [Build and run the four-tab demo locally](./CONTRIBUTING.md#run-the-demo) to try MapLibre.
 
 [Live demo](https://map-track-pos.utilmind.com/) · [Installation](#installation) · [Quick start](#quick-start) · [API reference](#api-reference) · [Changelog](./CHANGELOG.md)
 
@@ -19,11 +18,11 @@
 
 ## Live demo
 
-Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox). Pan the map, switch tabs to compare the same location, then choose **Copy link**.
+Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1](https://map-track-pos.utilmind.com/?engine=leaflet), [MapLibre GL JS](https://map-track-pos.utilmind.com/?engine=maplibre) or [Mapbox GL JS](https://map-track-pos.utilmind.com/?engine=mapbox). Pan the map, switch tabs to compare the same location, then choose **Copy link**.
 
-In the local demo, open `/demo/?engine=maplibre`. Rotate or tilt the map, then switch to Mapbox GL JS. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
+Rotate or tilt the map in MapLibre, then switch to Mapbox. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
 
-All four tabs in the local demo share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
+All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
 ## Installation
 
@@ -31,23 +30,21 @@ All four tabs in the local demo share one saved view (`map-track-pos.demo.pos`).
 npm install map-track-pos
 ```
 
-With pnpm, run `pnpm add map-track-pos`.
-
-To try the MapLibre preview in an existing app, run `npm ci` and `npm run build` in this checkout. In your app, run `npm install /path/to/map-track-pos/dist`. Supply your own map library and its CSS.
+With pnpm, run `pnpm add map-track-pos`. Supply your own map library and its CSS.
 
 ### CDN
 
 For a classic script, load your map library and its CSS first, then add the plugin.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.js"></script>
 ```
 
-The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.src.js).
+The script exposes `window.MapTrackPos` and registers helpers on `window.L` and `window.mapboxgl` when present. It leaves `window.maplibregl` untouched. For native browser imports, use [map-track-pos.src.js](https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.src.js).
 
 ### Requirements
 
-Use an ES2020 browser. The demo in this checkout uses Leaflet 1.9.4, Leaflet 2.0.0-beta.6, MapLibre GL JS 6.23.1 and Mapbox GL JS 1.13.3. Both GL engines require WebGL. React is optional.
+Use an ES2020 browser. The demo uses Leaflet 1.9.4, Leaflet 2.0.0-beta.6, MapLibre GL JS 6.23.1 and Mapbox GL JS 1.13.3. Both GL engines require WebGL. React is optional.
 
 ## Quick start
 
@@ -124,7 +121,7 @@ For a standalone page, load both ES modules directly. This example uses `bindVie
 <div id="map" style="height: 400px"></div>
 <script type="module">
     import { LeafletMap, TileLayer } from 'https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js'
-    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.1.1/map-track-pos.src.js'
+    import { bindViewport } from 'https://cdn.jsdelivr.net/npm/map-track-pos@1.2.0/map-track-pos.src.js'
 
     const map = new LeafletMap('map').setView([50.4501, 30.5234], 12)
     bindViewport(map, { storageKey: 'city-map' })
@@ -183,7 +180,7 @@ if (view) {
 }
 ```
 
-You can also pass the entire module, for example `createGLHelpers(maplibregl)` or `createGLHelpers(mapboxgl)`. Each call returns independent helpers and leaves the module untouched. With the classic script built from this checkout, call `MapTrackPos.createGLHelpers(maplibregl)`.
+You can also pass the entire module, for example `createGLHelpers(maplibregl)` or `createGLHelpers(mapboxgl)`. Each call returns independent helpers and leaves the module untouched. With the [classic script](#cdn), call `MapTrackPos.createGLHelpers(maplibregl)`.
 
 ### Mapbox GL JS
 
@@ -313,7 +310,7 @@ Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `gl.get
 
 ## Development
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` to check TypeScript, ES modules and MapLibre in headless Chromium.
+See [CONTRIBUTING.md](https://github.com/utilmind/map-track-pos/blob/v1.2.0/CONTRIBUTING.md) for setup, local tests, the demo build and release instructions. Run `npm run test:maplibre` for the MapLibre integration or `npm run test:demo` for browser tests of the demo.
 
 ## Author
 

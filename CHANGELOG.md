@@ -1,21 +1,20 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-26
 
 ### Added
 
 - MapLibre GL JS support for `bindViewport`, the `useMapTrackPos` React hook and the manual `restoreMapViewport` and `trackMapViewport` functions.
 - `createGLHelpers(library)` creates independent helpers for MapLibre or Mapbox without modifying the library. Parsed bounds use the supplied library’s `LngLatBounds` class. TypeScript users can import `GLMap`, `GLBounds`, `GLView` and `GLHelpers`.
 - A MapLibre GL JS tab between Leaflet 1 and Mapbox GL JS in the demo. Switching between the two GL tabs preserves bearing and pitch.
-- Local TypeScript, ES module and WebGL regression tests with MapLibre GL JS 6.23.1. Run `npm run test:maplibre` to check the integration.
+- Local TypeScript, ES module and WebGL regression tests with MapLibre GL JS 6.23.1. Run `npm run test:maplibre` to check the integration and `npm run test:demo` to test the demo in Chromium.
 
 ### Changed
 
-- The demo selects the initial tab before loading the map. Each engine’s JavaScript and CSS load only when its tab first opens.
-- All four demo tabs share one saved view. **Show #hash** controls URL sharing independently of storage. Shared links always take priority in the demo.
-
 - On flat Web Mercator maps, MapLibre and Mapbox now calculate north-up bounds at zero pitch without moving the camera or firing extra map events. The calculation accounts for canvas size and padding. For other reported projections or an unmeasurable canvas, the plugin uses the current bounds.
 - Existing Mapbox registrations, URL formats and stored views remain compatible. MapLibre and Mapbox use the same viewport format.
+- The demo selects the initial tab before loading the map. Each engine’s JavaScript and CSS load only when its tab first opens.
+- All four demo tabs share one saved view. **Show #hash** controls URL sharing independently of storage. Shared links always take priority in the demo.
 
 ### Fixed
 

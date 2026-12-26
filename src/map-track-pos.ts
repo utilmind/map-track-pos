@@ -1,5 +1,5 @@
 /*!
- * map-track-pos 1.1.1 | https://github.com/utilmind/map-track-pos
+ * map-track-pos 1.2.0 | https://github.com/utilmind/map-track-pos
  * Copyright (c) 2019-2026 Oleksii Kuznietsov | MIT License
  */
 

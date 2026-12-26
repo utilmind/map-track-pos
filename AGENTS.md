@@ -16,12 +16,12 @@
 ## Build and compatibility
 
 - Edit `src/map-track-pos.ts`, `src/browser.ts` and `src/react.ts`. Keep strict type checking and target ES2020. Prefer erasable types, interfaces and type-only imports. Avoid enums, decorators and other constructs that add runtime code.
-- Share the viewport logic across Leaflet and Mapbox. Keep the core free of runtime dependencies, keep React optional and preserve both native ES module imports and classic script usage.
+- Share the viewport logic across Leaflet, MapLibre GL JS and Mapbox GL JS. Keep the core free of runtime dependencies, keep React optional and preserve both native ES module imports and classic script usage.
 - Run `npm run build` to generate the distributable package in `dist/`. Never edit, format or commit generated files. Keep the repository root private.
 - Use `npm run pack:release` to run the test suite and package `dist/`. Verify that the archive contains `package/map-track-pos.js` at the package root to preserve CDN URLs.
 - Keep the public APIs, README examples and changelog in sync.
 
 ## Local checks
 
-- Run `npm run check` after code changes. It runs ESLint with zero warnings, type-checks, rebuilds and runs the classic script, ES module and React tests. Use `npm run lint:fix` for automatic fixes and review the diff.
+- Run `npm run check` after code changes. It runs ESLint with zero warnings, type-checks, rebuilds and runs the classic script, ES module, React, MapLibre and demo tests. Use `npm run lint:fix` for automatic fixes and review the diff.
 - Run `npm run size` after changing the core or the build. Compare with the previous build and investigate unexpected growth. Aim for at most 8 KiB minified, 3.5 KiB gzip and 3 KiB Brotli. These are review targets, not hard limits. Preserve source readability and correctness.
