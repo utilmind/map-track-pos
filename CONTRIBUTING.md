@@ -13,11 +13,16 @@ The root package is private. The build writes the distributable package to `dist
 
 | Source | Output |
 | --- | --- |
-| [src/map-track-pos.ts](./src/map-track-pos.ts) | ES module `dist/map-track-pos.src.js` and its declarations |
+| [src/map-track-pos.ts](./src/map-track-pos.ts) | Public entry point and tracking API for `dist/map-track-pos.src.js` |
+| [src/helpers.ts](./src/helpers.ts) | Shared viewport parsing, formatting, bounds calculations and storage |
+| [src/leaflet.ts](./src/leaflet.ts) | Leaflet 1 and 2 registration and restoration |
+| [src/gl.ts](./src/gl.ts) | MapLibre and Mapbox helpers and classic Mapbox registration |
 | [src/types.ts](./src/types.ts) | Shared, Leaflet and GL types emitted as `dist/types.d.ts` only |
 | [src/browser.ts](./src/browser.ts) | Minified classic script `dist/map-track-pos.js` with global registration |
 | [src/react.ts](./src/react.ts) | Optional hook `dist/react.js` and its declarations |
 | [demo/index.template.html](./demo/index.template.html) | Local and hosted demo pages |
+
+esbuild bundles the shared code and both integrations into each standalone entry point. Load either `map-track-pos.src.js` (ES module) or `map-track-pos.js` (classic script). TypeScript emits the declarations and the optional React hook separately.
 
 ## Run the demo
 

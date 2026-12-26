@@ -36,9 +36,14 @@ export default defineConfig(
         }
     },
     {
-        files: ['src/map-track-pos.ts'],
+        files: ['src/leaflet.ts'],
         rules: {
-            '@typescript-eslint/no-this-alias': ['error', { allowedNames: ['map', 'viewport'] }],
+            '@typescript-eslint/no-this-alias': ['error', { allowedNames: ['map'] }]
+        }
+    },
+    {
+        files: ['src/helpers.ts'],
+        rules: {
             '@typescript-eslint/restrict-plus-operands': ['error', {
                 allowNumberAndString: true,
                 allowAny: false,

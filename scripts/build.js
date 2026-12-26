@@ -23,27 +23,40 @@ function checkDiagnostics(diagnostics) {
     }))
 }
 
-// Reserve map-track-pos.js for the classic bundle. Never overwrite it with an ES module.
+// TypeScript emits the declarations and optional React hook. esbuild bundles both core entry points.
 checkDiagnostics(config.errors)
 await mkdir('dist', { recursive: true })
+const declarations = ['map-track-pos.src.d.ts', 'types.d.ts', 'leaflet.d.ts', 'gl.d.ts']
 const result = program.emit(undefined, (file, contents) => {
-    const name = basename(file)
-    if (name === 'browser.js' || name === 'browser.d.ts' || name === 'types.js') {
-        return
+    const output = file.replace(/map-track-pos\.d\.ts$/, 'map-track-pos.src.d.ts')
+    const name = basename(output)
+    if (name === 'react.js' || name === 'react.d.ts' || declarations.includes(name)) {
+        ts.sys.writeFile(output, contents)
     }
-    ts.sys.writeFile(file.replace(/map-track-pos\.(d\.ts|js)$/, 'map-track-pos.src.$1'), contents)
 })
 checkDiagnostics(result.diagnostics)
 
-await build({
-    entryPoints: ['src/browser.ts'],
-    outfile: 'dist/map-track-pos.js',
-    bundle: true,
-    format: 'iife',
-    target: 'es2020',
-    minify: true,
-    legalComments: 'inline'
-})
+// Keep the license at the top even when esbuild places imported modules first.
+const banner = (await readFile('src/map-track-pos.ts', 'utf8')).match(/^\/\*!.*?\*\//)?.[0]
+if (!banner) {
+    throw new Error('Missing license banner in src/map-track-pos.ts')
+}
+
+for (const [entry, outfile, format] of [
+    ['src/map-track-pos.ts', 'dist/map-track-pos.src.js', 'esm'],
+    ['src/browser.ts', 'dist/map-track-pos.js', 'iife']
+]) {
+    await build({
+        entryPoints: [entry],
+        outfile,
+        bundle: true,
+        format,
+        target: 'es2020',
+        minify: format === 'iife',
+        banner: { js: banner },
+        legalComments: 'none'
+    })
+}
 
 // The checkout resolves files through dist/. npm and CDNs serve dist/ as the root.
 const manifest = JSON.parse(await readFile('package.json', 'utf8'), (key, value) => {
@@ -59,8 +72,7 @@ delete manifest.devDependencies
 manifest.files = [
     'map-track-pos.js',
     'map-track-pos.src.js',
-    'map-track-pos.src.d.ts',
-    'types.d.ts',
+    ...declarations,
     'react.js',
     'react.d.ts',
     'CHANGELOG.md'

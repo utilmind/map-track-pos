@@ -35,8 +35,10 @@ test('the standalone ES module and frozen browser API expose the same functions'
 })
 
 test('the release package exports both ES modules and their declarations', async () => {
-    assert.ok(pkg.files.includes('types.d.ts'))
-    assert.ok(readFileSync(new URL('types.d.ts', root)).length > 0)
+    for (const file of ['types.d.ts', 'leaflet.d.ts', 'gl.d.ts']) {
+        assert.ok(pkg.files.includes(file))
+        assert.ok(readFileSync(new URL(file, root)).length > 0)
+    }
     for (const [entry, exported] of [['.', 'bindViewport'], ['./react', 'useMapTrackPos']]) {
         const paths = pkg.exports[entry]
         const module = await import(new URL(paths.import, root))
