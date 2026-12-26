@@ -32,9 +32,9 @@ type Point = [number, number]
 type Corners = [Point, Point]
 type LatLng = { lat: number, lng: number }
 type StorageKey = string | boolean
-type BoundsConstructor = new (bounds: Corners) => MapboxBounds
+type BoundsConstructor<B extends GLBounds = GLBounds> = new (bounds: Corners) => B
 
-interface MapboxBounds {
+export interface GLBounds {
     toArray?(): number[][]
 
     getSouthWest(): LatLng
@@ -70,8 +70,8 @@ interface LeafletMap extends BaseMap {
     setView(center: Point, zoom: number, options: { animate: boolean }): unknown
 }
 
-interface MapboxMap extends BaseMap {
-    getBounds(): MapboxBounds | Corners | null
+export interface GLMap<B extends GLBounds | Corners = GLBounds | Corners> extends BaseMap {
+    getBounds(): B | null
 
     getPitch(): number
 
@@ -90,29 +90,22 @@ interface MapboxMap extends BaseMap {
     jumpTo(camera: MapViewport): unknown
 }
 
-export type ViewportMap = LeafletMap | MapboxMap
+export type ViewportMap = LeafletMap | GLMap
 
-interface ViewInfo {
+/** GL view with bounds from the selected library. */
+export interface GLView<B = GLBounds> {
     center?: Point | LatLng
     zoom?: number
     lat?: number
     lng?: number
-    bounds?: Corners | LeafletBounds | MapboxBounds | null
-    straightBounds?: Corners | MapboxBounds
-
-    // for MapBox only
+    bounds?: B
+    straightBounds?: B
     bearing?: number
     pitch?: number
 
     isMoved?: boolean
     restored?: string
 
-    // Leaflet
-    latNW?: number
-    lngNW?: number
-    latSE?: number
-    lngSE?: number
-    // MapBox
     latSW?: number
     lngSW?: number
     latNE?: number
@@ -123,6 +116,13 @@ interface ViewInfo {
     slngNE?: number
 
     toString(isCenterZoom?: boolean): string | undefined
+}
+
+interface ViewInfo extends GLView<Corners | LeafletBounds | GLBounds | null> {
+    latNW?: number
+    lngNW?: number
+    latSE?: number
+    lngSE?: number
 }
 
 interface TrackingState {
@@ -153,27 +153,38 @@ interface ClassicLeafletMap extends LeafletMap, TrackingState {
 
 type LeafletNamespace = { Map: unknown } | { LeafletMap: unknown }
 
-interface ClassicMapbox {
-    LngLatBounds: BoundsConstructor
-    trackViewport: typeof trackViewport
-    getStraightBounds(map: MapboxMap): MapboxBounds | Corners | null
-    latLngToStr: typeof latLngToStr
+interface GLApplyOptions {
+    animate?: boolean
+    padding?: number
+    maxZoom?: number
+}
 
-    getViewportInfo(map: ViewportMap | string, bounds?: boolean | number): ViewInfo | false
+interface GLCamera<B extends GLBounds> {
+    cameraForBounds?(bounds: B | Corners, options: GLApplyOptions): object | null | undefined
 
-    restoreViewport(
-        fallback: unknown,
-        centerZoom?: boolean,
-        key?: StorageKey,
-        noHash?: boolean,
-        leaflet?: boolean
-    ): unknown
+    fitBounds(bounds: B | Corners, options: GLApplyOptions): unknown
+
+    easeTo(camera: { zoom?: number }): unknown
+}
+
+export interface GLHelpers<B extends GLBounds = GLBounds> {
+    getViewportInfo(hash: string): GLView<B> | false
+
+    getViewportInfo(map: GLMap<B>, needBounds?: boolean | number): GLView<B> | false
+
+    getStraightBounds(map: GLMap<B>): B | null
+
+    restoreViewport<T>(fallback: T, isCenterZoom?: boolean, storageKey?: StorageKey, noHashline?: boolean): GLView<B> | T
+
+    trackViewport(map: GLMap, isCenterZoom?: boolean, storageKey?: StorageKey, noHashline?: boolean): void
 
     applyViewport(
-        map: MapboxMap & { easeTo(camera: ViewInfo): unknown },
-        view: ViewInfo | string | false,
-        options?: { animate: boolean }
+        map: GLCamera<B>,
+        view: GLView<B | Corners> | string | false,
+        options?: GLApplyOptions
     ): void
+
+    latLngToStr: typeof latLngToStr
 }
 
 const defStorageKey = 'map-pos'
@@ -204,7 +215,7 @@ function updateHash(hash: string | undefined, noHashline?: boolean) {
 }
 
 // Measure a north-up, untilted GL viewport without moving the live camera.
-function getStraightBounds(map: MapboxMap, Bounds?: BoundsConstructor, current = map.getBounds()) {
+function getStraightBounds(map: GLMap, Bounds?: BoundsConstructor, current = map.getBounds()) {
     if (!current || (!map.getBearing() && !map.getPitch())) {
         return current
     }
@@ -238,7 +249,7 @@ function getStraightBounds(map: MapboxMap, Bounds?: BoundsConstructor, current =
     return Bounds ? new Bounds(corners) : corners
 }
 
-function boundsArray(bounds: MapboxBounds | Corners) {
+function boundsArray(bounds: GLBounds | Corners) {
     if (Array.isArray(bounds)) {
         return bounds
     }
@@ -277,7 +288,7 @@ function parseLongitude(value: string, manual?: boolean) {
     return lng === 0 ? 0 : lng
 }
 
-type ParsedView = ViewInfo & { bounds?: Corners | MapboxBounds }
+type ParsedView = ViewInfo & { bounds?: Corners | GLBounds }
 
 // Read the first hash segment. Each coordinate pair is latitude first.
 function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstructor, manual?: boolean): ParsedView | false {
@@ -292,7 +303,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
         return false
     }
 
-    // The manual Mapbox API accepts older links with pitch before bearing.
+    // The manual GL API accepts older links with pitch before bearing.
     let lastTag = ''
     for (let i = 3; i < parts.length; ++i) {
         const token = parts[i].trim()
@@ -339,7 +350,7 @@ function parseViewport(hash: string, leaflet?: boolean, Bounds?: BoundsConstruct
         if (!isFinite(south) || Math.abs(south) > 86 || !isFinite(oppositeLng)) {
             return false
         }
-        // Leaflet uses NW/SE in the hash. Mapbox uses NE/SW and expects [lng, lat].
+        // Leaflet uses NW/SE in the hash. GL maps use NE/SW and expect [lng, lat].
         if (leaflet) {
             view = {
                 bounds: [[lat, lng], [south, oppositeLng]],
@@ -364,7 +375,7 @@ function formatBounds(lat: number, lng?: number, oppositeLat?: number, oppositeL
     }
 }
 
-// For a map, pass true for bounds or -1 for unrotated Mapbox bounds.
+// For a map, pass true for bounds or -1 for unrotated GL bounds.
 // For a hash string, the second argument selects Leaflet coordinate order.
 function getViewportInfo(
     map: (ViewportMap & TrackingState) | string,
@@ -373,8 +384,8 @@ function getViewportInfo(
     manual?: boolean
 ): ViewInfo | false {
     let view: ViewInfo
-    let mapbox: MapboxMap | undefined
-    let bounds: MapboxBounds | Corners | null | undefined
+    let glMap: GLMap | undefined
+    let bounds: GLBounds | Corners | null | undefined
 
     const isRecover = 'string' === typeof map
 
@@ -399,12 +410,12 @@ function getViewportInfo(
             lat: center.lat,
             lng: center.lng,
 
-            // Resizing a Mapbox container can fire moveend without moving the camera.
+            // Resizing a GL container can fire moveend without moving the camera.
             isMoved: lastView && (center.lat !== lastView.lat || center.lng !== lastView.lng || zoom !== lastView.zoom),
         }
 
         if (map.getPitch !== undefined) {
-            mapbox = map
+            glMap = map
             if (needBounds) {
                 bounds = view.bounds = map.getBounds()
                 if (!bounds) {
@@ -427,7 +438,7 @@ function getViewportInfo(
     }
 
     if (bounds) {
-        // Mapbox returns [southwest, northeast], each in longitude-first order.
+        // GL maps return [southwest, northeast], each in longitude-first order.
         let boundsArr = boundsArray(bounds)
         view.latSW = boundsArr[0][1]
         view.lngSW = boundsArr[0][0]
@@ -435,8 +446,8 @@ function getViewportInfo(
         view.lngNE = boundsArr[1][0]
 
         if (isRecover || (typeof needBounds === 'number' && needBounds < 0)) {
-            if (mapbox && (view.bearing || view.pitch)) {
-                bounds = getStraightBounds(mapbox, Bounds, bounds)
+            if (glMap && (view.bearing || view.pitch)) {
+                bounds = getStraightBounds(glMap, Bounds, bounds)
                 if (!bounds) {
                     return false
                 }
@@ -542,7 +553,7 @@ function readStoredViewport(key?: StorageKey) {
 }
 
 // The classic API uses the default when the preferred source is malformed.
-// The manual Mapbox API tries the other source first.
+// The manual GL API tries the other source first.
 function restoreSavedViewport<T>(
     defViewport: T,
     isCenterZoom?: boolean,
@@ -572,7 +583,7 @@ function restoreSavedViewport<T>(
     return defViewport
 }
 
-// Read the camera before constructing a Mapbox map. Return only constructor options.
+// Read the camera before constructing a GL map. Return only constructor options.
 export function restoreMapViewport(
     defaultView: MapViewport, { mode, storageKey, syncHash = true }: MapViewportOptions = {}
 ): MapViewport {
@@ -734,31 +745,51 @@ export function installLeaflet(namespace: LeafletNamespace): void {
 
 }
 
-// Classic Mapbox integration keeps its LngLatBounds objects. The standalone
-// binding below can use coordinate arrays without importing a map library.
-export function installMapbox(namespace: { LngLatBounds: unknown }): void {
-    const scope = namespace as ClassicMapbox
-    scope.getViewportInfo = (map, bounds) => getViewportInfo(map, bounds, scope.LngLatBounds)
-    scope.trackViewport = trackViewport
-    scope.restoreViewport = (fallback, centerZoom, key, noHash, leaflet) =>
-        restoreSavedViewport(fallback, centerZoom, key, noHash, leaflet, scope.LngLatBounds)
-    scope.getStraightBounds = map => getStraightBounds(map, scope.LngLatBounds)
-    scope.latLngToStr = latLngToStr
-    scope.applyViewport = (map, view, options = { animate: false }) => {
-        if (typeof view === 'string') {
-            view = scope.getViewportInfo(view)
-        }
-        if (!view) {
-            return
-        }
+/** Create independent helpers for a MapLibre or Mapbox module, including read-only ES modules. */
+export function createGLHelpers<B extends GLBounds>({ LngLatBounds }: {
+    LngLatBounds: BoundsConstructor<B>
+}): GLHelpers<B> {
+    const read = (map: GLMap<B> | string, bounds?: boolean | number) =>
+        getViewportInfo(map, bounds, LngLatBounds) as GLView<B> | false
 
-        const camera = { ...options, ...view }
-        if (view.bounds) {
-            map.fitBounds(view.bounds as Corners, camera)
-        } else if (view.zoom !== undefined) {
-            map.easeTo(camera)
+    return {
+        getViewportInfo: read,
+        getStraightBounds: map => getStraightBounds(map, LngLatBounds) as B | null,
+        trackViewport,
+        latLngToStr,
+
+        restoreViewport<T>(fallback: T, centerZoom?: boolean, key?: StorageKey, noHash?: boolean, leaflet?: boolean) {
+            return restoreSavedViewport(fallback, centerZoom, key, noHash, leaflet, LngLatBounds) as GLView<B> | T
+        },
+
+        applyViewport(map, view, options = { animate: false }) {
+            if (typeof view === 'string') {
+                view = read(view)
+            }
+            if (!view) {
+                return
+            }
+
+            const camera = { ...options, ...view }
+            if (view.bounds) {
+                // Parsed bounds are already north-up. Fit them before applying the saved orientation.
+                const flat = view.straightBounds === view.bounds && (view.bearing || view.pitch)
+                    && map.cameraForBounds?.(view.bounds, options)
+                if (flat) {
+                    map.easeTo({ ...flat, ...camera })
+                } else {
+                    map.fitBounds(view.bounds, camera)
+                }
+            } else if (view.zoom !== undefined) {
+                map.easeTo(camera)
+            }
         }
     }
+}
+
+// Preserve registration on the mutable Mapbox global used by classic scripts.
+export function installMapbox(namespace: { LngLatBounds: unknown }): void {
+    Object.assign(namespace, createGLHelpers(namespace as { LngLatBounds: BoundsConstructor }))
 }
 
 // Attach to an existing map without installing methods on its prototype.

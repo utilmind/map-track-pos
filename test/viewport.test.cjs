@@ -152,6 +152,16 @@ test('Mapbox accepts escaped commas, zero bearing, pitch and zoom zero', () => {
     assert.equal(camera.toString(), '0,0,0z,35p')
 })
 
+test('classic scripts expose the GL factory alongside the original Mapbox helpers', () => {
+    const { context, api } = browser('#50,30x49,29')
+    const module = Object.freeze({ LngLatBounds: class extends api.LngLatBounds {} })
+    const helpers = context.MapTrackPos.createGLHelpers(module)
+    const restored = helpers.restoreViewport(null, false, false)
+    assert.equal(restored.bounds.constructor, module.LngLatBounds)
+    assert.equal(api.restoreViewport(null, false, false).bounds.constructor, api.LngLatBounds)
+    assert.equal(helpers.latLngToStr([50, 30]), api.latLngToStr([50, 30]))
+})
+
 test('Mapbox serializes both current and restored NE/SW bounds', () => {
     const { api, map } = browser()
     const hash = '0,20x-15,0'
