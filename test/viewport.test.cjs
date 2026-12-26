@@ -165,6 +165,69 @@ test('Mapbox serializes both current and restored NE/SW bounds', () => {
     assert.equal(current.toString(true), '0,0,0z')
 })
 
+test('straight GL bounds match a flat padded camera at fractional zoom across the antimeridian', () => {
+    const { api, map } = browser()
+    const current = new api.LngLatBounds([[150, 75], [195, 83]])
+    map.setView([80, 179], 4.25)
+    map.getBounds = () => current
+    map.getBearing = () => 22
+    map.getPitch = () => 30
+    map.getCanvas = () => ({ clientWidth: 600, clientHeight: 400, width: 1200, height: 800 })
+    map.getPadding = () => ({ left: 120, right: 10, top: 20, bottom: 5 })
+    map.setBearing = map.setPitch = map.jumpTo = () => assert.fail('measuring moved the camera')
+
+    // Reference bounds from the same camera with bearing and pitch set to zero.
+    const expected = [165.881523209298, 78.686167909605, 188.05359665837, 81.247392390228]
+    const view = api.getViewportInfo(map, -1)
+    assert.equal(view.bounds, current)
+    for (const bounds of [api.getStraightBounds(map), view.straightBounds]) {
+        assert.ok(bounds instanceof api.LngLatBounds)
+        const coords = bounds.toArray().flat()
+        expected.forEach((value, i) => assert.ok(Math.abs(coords[i] - value) < 1e-9))
+    }
+    assert.match(view.toString(false), /,22b,30p$/)
+})
+
+test('GL tracking saves a tilted view once without moving the camera or losing filters', () => {
+    const { context, map, api, location, storage } = browser('#old&category=cafes')
+    map.setView([0, 0], 1)
+    map.getBounds = () => new api.LngLatBounds([[-80, -40], [80, 40]])
+    map.getBearing = () => 0
+    map.getPitch = () => 35
+    map.getCanvas = () => ({ clientWidth: 256, clientHeight: 256 })
+    map.setPitch = map.setBearing = map.jumpTo = () => assert.fail('tracking moved the camera')
+    const dispose = context.MapTrackPos.bindViewport(map, { restore: false, isCenterZoom: false })
+    let writes = 0
+    const save = context.localStorage.setItem
+    context.localStorage.setItem = (key, value) => {
+        ++writes
+        save(key, value)
+    }
+    map.events.get('moveend')()
+    map.events.get('moveend')()
+    assert.equal(writes, 1)
+    const hash = storage.get('map-pos').split('|')[0]
+    assert.equal(location.hash, '#' + hash + '&category=cafes')
+    const view = api.getViewportInfo(hash)
+    assert.ok(Math.abs(view.latNE - 40.97989806962) < 1e-9)
+    assert.equal(view.lngSW, -45)
+    assert.equal(view.pitch, 35)
+    dispose()
+})
+
+test('GL keeps native bounds for a flat camera, missing dimensions or another projection', () => {
+    const { api, map } = browser()
+    const current = new api.LngLatBounds([[5, 40], [15, 50]])
+    map.getBounds = () => current
+    map.getPitch = map.getBearing = () => 0
+    assert.equal(api.getStraightBounds(map), current)
+    map.getBearing = () => 45
+    assert.equal(api.getStraightBounds(map), current)
+    map.getCanvas = () => ({ clientWidth: 600, clientHeight: 400 })
+    map.getProjection = () => ({ name: 'globe' })
+    assert.equal(api.getStraightBounds(map), current)
+})
+
 test('invalid tokens and out-of-range latitudes fall back without throwing', () => {
     const { api } = browser()
     for (const s of ['#', '1,no,3z', '1,,3z', '1,2,', ',2,3z', '87,1,2z', '1,2,NaNz',

@@ -81,6 +81,12 @@ interface MapboxMap extends BaseMap {
 
     setBearing(value: number): unknown
 
+    getCanvas?(): { clientWidth: number, clientHeight: number }
+
+    getPadding?(): { left?: number, right?: number, top?: number, bottom?: number }
+
+    getProjection?(): { name?: string, type?: unknown } | undefined
+
     jumpTo(camera: MapViewport): unknown
 }
 
@@ -150,7 +156,7 @@ type LeafletNamespace = { Map: unknown } | { LeafletMap: unknown }
 interface ClassicMapbox {
     LngLatBounds: BoundsConstructor
     trackViewport: typeof trackViewport
-    getStraightBounds: typeof getStraightBounds
+    getStraightBounds(map: MapboxMap): MapboxBounds | Corners | null
     latLngToStr: typeof latLngToStr
 
     getViewportInfo(map: ViewportMap | string, bounds?: boolean | number): ViewInfo | false
@@ -197,29 +203,39 @@ function updateHash(hash: string | undefined, noHashline?: boolean) {
     }
 }
 
-const measuring = new WeakSet()
-
-// Camera changes can synchronously emit moveend. Ignore those nested saves.
-function getStraightBounds(map: MapboxMap) {
-    const bearing = map.getBearing()
-    const pitch = map.getPitch()
-    if (!bearing && !pitch) {
-        return map.getBounds()
+// Measure a north-up, untilted GL viewport without moving the live camera.
+function getStraightBounds(map: MapboxMap, Bounds?: BoundsConstructor, current = map.getBounds()) {
+    if (!current || (!map.getBearing() && !map.getPitch())) {
+        return current
     }
 
-    measuring.add(map)
-    try {
-        map.setBearing(0)
-        map.setPitch(0)
-        return map.getBounds()
-    } finally {
-        try {
-            map.setBearing(bearing)
-            map.setPitch(pitch)
-        } finally {
-            measuring.delete(map)
-        }
+    const { clientWidth: width, clientHeight: height } = map.getCanvas?.() ?? {}
+    const projection = map.getProjection?.()
+    const kind = projection?.name ?? projection?.type
+    if (!width || !height || (kind && kind !== 'mercator')) {
+        return current
     }
+
+    // GL uses a 512 CSS pixel world at zoom zero. Padding shifts the center
+    // within the full canvas, independently of the device pixel ratio.
+    const { lat, lng } = map.getCenter()
+    const { left = 0, right = 0, top = 0, bottom = 0 } = map.getPadding?.() ?? {}
+    const x = (width + left - right) / 2
+    const y = (height + top - bottom) / 2
+    const scale = 360 / (512 * 2 ** map.getZoom())
+    const radians = Math.PI / 180
+    const northing = Math.asinh(Math.tan(lat * radians))
+
+    function latitude(offset: number) {
+        return Math.atan(Math.sinh(northing + offset * scale * radians)) / radians
+    }
+
+    // Keep longitudes continuous across the antimeridian.
+    const corners: Corners = [
+        [lng - x * scale, latitude(y - height)],
+        [lng + (width - x) * scale, latitude(y)]
+    ]
+    return Bounds ? new Bounds(corners) : corners
 }
 
 function boundsArray(bounds: MapboxBounds | Corners) {
@@ -420,7 +436,7 @@ function getViewportInfo(
 
         if (isRecover || (typeof needBounds === 'number' && needBounds < 0)) {
             if (mapbox && (view.bearing || view.pitch)) {
-                bounds = getStraightBounds(mapbox)
+                bounds = getStraightBounds(mapbox, Bounds, bounds)
                 if (!bounds) {
                     return false
                 }
@@ -468,7 +484,7 @@ function selectStorageKey(storageKey?: StorageKey) {
     return storageKey && 'string' === typeof storageKey ? storageKey : defStorageKey
 }
 
-// Call once per moveend. Skip hidden maps and temporary camera changes.
+// Call once per moveend. Skip hidden maps.
 function trackViewport(
     map: ViewportMap & TrackingState,
     isCenterZoom: boolean = defIsCenterZoom,
@@ -476,7 +492,7 @@ function trackViewport(
     noHashline?: boolean,
     state: TrackingState = map
 ) {
-    if (measuring.has(map) || !isVisible(map.getContainer())) {
+    if (!isVisible(map.getContainer())) {
         return
     }
 
@@ -726,7 +742,7 @@ export function installMapbox(namespace: { LngLatBounds: unknown }): void {
     scope.trackViewport = trackViewport
     scope.restoreViewport = (fallback, centerZoom, key, noHash, leaflet) =>
         restoreSavedViewport(fallback, centerZoom, key, noHash, leaflet, scope.LngLatBounds)
-    scope.getStraightBounds = getStraightBounds
+    scope.getStraightBounds = map => getStraightBounds(map, scope.LngLatBounds)
     scope.latLngToStr = latLngToStr
     scope.applyViewport = (map, view, options = { animate: false }) => {
         if (typeof view === 'string') {

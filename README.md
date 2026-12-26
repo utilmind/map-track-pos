@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/map-track-pos)](https://www.npmjs.com/package/map-track-pos)
 [![jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/map-track-pos/badge)](https://www.jsdelivr.com/package/npm/map-track-pos)
 [![Leaflet 1.9.4 and 2.0.0-beta.6](https://img.shields.io/badge/Leaflet-1.9.4%20%7C%202.0.0--beta.6-199900)](#requirements)
-[![Gzip 3.05 KiB](https://img.shields.io/badge/gzip-3.05%20KiB-00765f)](#development)
+[![Gzip 3.23 KiB](https://img.shields.io/badge/gzip-3.23%20KiB-00765f)](#development)
 [![MIT license](https://img.shields.io/badge/license-MIT-00765f)](./LICENSE)
 
 **Save and restore the last map view using `localStorage`, the URL hash, or both.** Works with Leaflet and Mapbox GL JS.
@@ -257,7 +257,7 @@ These functions are available on `mapboxgl` after registration.
 | `getViewportInfo(map, needBounds)` | Pass `true` for bounds or `-1` to include unrotated bounds. |
 | `getViewportInfo(hash)` | Parse a viewport string with or without `#`. |
 | `applyViewport(map, view, options)` | Apply a view or string to a visible, sized map. |
-| `getStraightBounds(map)` | Temporarily reset bearing and pitch to measure bounds. This can trigger map events. |
+| `getStraightBounds(map)` | Calculate north-up, untilted bounds for a flat Web Mercator map without moving the camera or firing map events. For other reported projections or an unmeasurable canvas, return the current bounds. |
 | `latLngToStr(latLng, numClass)` | Format a `{ lat, lng }` object or `[lat, lng]` pair with compass directions. |
 
 Call `.toString()` on the result of `map.getViewportInfo()` (Leaflet) or `mapboxgl.getViewportInfo(map)` (Mapbox) for the center and zoom without `#`. For bounds, request them first and call `.toString(false)`.
