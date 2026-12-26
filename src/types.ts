@@ -1,4 +1,5 @@
-// --- Shared coordinates and viewport options ---
+// Shared coordinates and viewport options
+// =======================================
 
 export type Point = [number, number]
 
@@ -33,7 +34,9 @@ export interface MapViewportOptions {
     syncHash?: boolean
 }
 
-// --- Shared map and tracking state ---
+
+// Shared map and tracking state
+// =============================
 
 interface BaseMap {
     getCenter(): LatLng
@@ -66,7 +69,9 @@ export interface TrackingState {
     _lastVStr?: string
 }
 
-// --- Leaflet ---
+
+// Leaflet.js
+// ==========
 
 export interface LeafletBounds {
     getNorthWest(): LatLng
@@ -105,7 +110,9 @@ export interface ClassicLeafletMap extends LeafletMap, TrackingState {
 
 export type LeafletNamespace = { Map: unknown } | { LeafletMap: unknown }
 
-// --- MapLibre GL JS and Mapbox GL JS ---
+
+// MapLibre GL JS and Mapbox GL JS
+// ===============================
 
 export type BoundsConstructor<B extends GLBounds = GLBounds> = new (bounds: Corners) => B
 
@@ -137,7 +144,8 @@ export interface GLMap<B extends GLBounds | Corners = GLBounds | Corners> extend
     jumpTo(camera: MapViewport): unknown
 }
 
-/** GL view with bounds from the selected library. */
+// Mapbox/MapLibre: GL view with bounds from the selected library. (SW+NE unlike NW+SE used in Leaflet.js)
+
 export interface GLView<B = GLBounds> {
     center?: Point | LatLng
     zoom?: number
@@ -155,6 +163,7 @@ export interface GLView<B = GLBounds> {
     lngSW?: number
     latNE?: number
     lngNE?: number
+    // straight bounds, w/o bearing and pitch
     slatSW?: number
     slngSW?: number
     slatNE?: number
