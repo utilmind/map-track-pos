@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The demo can load rotation controls on either Leaflet tab. Use `rotate=1` in a shared link to enable them. The adapter uses the same bearing convention as MapLibre and Mapbox so switching tabs preserves the viewing direction.
+- Optional `map-track-pos/leaflet-rotate` integration for Leaflet 1 and 2. Save and restore bearing and pitch with a center and zoom or north-up bounds. The classic script is `map-track-pos.leaflet-rotate.js`.
+
+### Fixed
+
+- Leaflet maps now keep Leaflet coordinate order and bounds even when they expose `getPitch()` and `getBearing()`.
+
 ## 1.2.1 — 2026-12-26
 
 ### Changed

@@ -16,6 +16,7 @@ The root package is private. The build writes the distributable package to `dist
 | [src/map-track-pos.ts](./src/map-track-pos.ts) | Public entry point and tracking API for `dist/map-track-pos.src.js` |
 | [src/helpers.ts](./src/helpers.ts) | Shared viewport parsing, formatting, bounds calculations and storage |
 | [src/leaflet.ts](./src/leaflet.ts) | Leaflet 1 and 2 registration and restoration |
+| [src/leaflet-rotate.ts](./src/leaflet-rotate.ts) and [src/browser-rotate.ts](./src/browser-rotate.ts) | Optional rotation adapter in `dist/leaflet-rotate.js` and `dist/map-track-pos.leaflet-rotate.js` |
 | [src/gl.ts](./src/gl.ts) | MapLibre and Mapbox helpers and classic Mapbox registration |
 | [src/types.ts](./src/types.ts) | Shared, Leaflet and GL types emitted as `dist/types.d.ts` only |
 | [src/browser.ts](./src/browser.ts) | Minified classic script `dist/map-track-pos.js` with global registration |
@@ -23,6 +24,8 @@ The root package is private. The build writes the distributable package to `dist
 | [demo/index.template.html](./demo/index.template.html) | Local and hosted demo pages |
 
 esbuild bundles the shared code and both integrations into each standalone entry point. Load either `map-track-pos.src.js` (ES module) or `map-track-pos.js` (classic script). TypeScript emits the declarations and the optional React hook separately.
+
+`npm run test:rotate` builds the package and runs the classic and ES module rotation tests in Chromium with local Leaflet 1, Leaflet 2 and leaflet-rotate scripts. The npm package does not bundle leaflet-rotate.
 
 ## Run the demo
 

@@ -35,13 +35,20 @@ test('the classic API matches the standalone ES module and accepts extensions', 
     }
 })
 
-test('the release package exports both ES modules and their declarations', async () => {
+test('the release package exports the ES modules and their declarations', async () => {
+    assert.ok(pkg.files.includes('map-track-pos.leaflet-rotate.js'))
     for (const file of ['types.d.ts', 'leaflet.d.ts', 'gl.d.ts']) {
         assert.ok(pkg.files.includes(file))
         assert.ok(readFileSync(new URL(file, root)).length > 0)
     }
-    for (const [entry, exported] of [['.', 'bindViewport'], ['./react', 'useMapTrackPos']]) {
+    for (const [entry, exported] of [
+        ['.', 'bindViewport'],
+        ['./react', 'useMapTrackPos'],
+        ['./leaflet-rotate', 'installLeafletRotate']
+    ]) {
         const paths = pkg.exports[entry]
+        assert.ok(pkg.files.includes(paths.import.slice(2)))
+        assert.ok(pkg.files.includes(paths.types.slice(2)))
         const module = await import(new URL(paths.import, root))
         assert.equal(typeof module[exported], 'function')
         assert.ok(readFileSync(new URL(paths.types, root)).length > 0)
@@ -80,6 +87,10 @@ test('both demo builds pair the four tabs with their panels and load the tested 
         }
         const moduleUrl = document.getElementById('maplibre').dataset.src
         assert.ok(moduleUrl.includes('/maplibre-gl@' + devDependencies['maplibre-gl'] + '/dist/'))
+        const rotation = document.getElementById('rotate')
+        assert.ok(rotation.dataset.plugin.includes('/leaflet-rotate@' + devDependencies['leaflet-rotate'] + '/dist/'))
+        const adapter = new URL(rotation.dataset.adapter, new URL(path, root))
+        assert.deepEqual(readFileSync(adapter), readFileSync(new URL('leaflet-rotate.js', root)))
     }
 })
 

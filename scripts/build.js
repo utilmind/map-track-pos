@@ -26,7 +26,7 @@ function checkDiagnostics(diagnostics) {
 // TypeScript emits the declarations and optional React hook. esbuild bundles both core entry points.
 checkDiagnostics(config.errors)
 await mkdir('dist', { recursive: true })
-const declarations = ['map-track-pos.src.d.ts', 'types.d.ts', 'leaflet.d.ts', 'gl.d.ts']
+const declarations = ['map-track-pos.src.d.ts', 'types.d.ts', 'leaflet.d.ts', 'gl.d.ts', 'leaflet-rotate.d.ts']
 const result = program.emit(undefined, (file, contents) => {
     const output = file.replace(/map-track-pos\.d\.ts$/, 'map-track-pos.src.d.ts')
     const name = basename(output)
@@ -44,7 +44,9 @@ if (!banner) {
 
 for (const [entry, outfile, format] of [
     ['src/map-track-pos.ts', 'dist/map-track-pos.src.js', 'esm'],
-    ['src/browser.ts', 'dist/map-track-pos.js', 'iife']
+    ['src/browser.ts', 'dist/map-track-pos.js', 'iife'],
+    ['src/leaflet-rotate.ts', 'dist/leaflet-rotate.js', 'esm'],
+    ['src/browser-rotate.ts', 'dist/map-track-pos.leaflet-rotate.js', 'iife']
 ]) {
     await build({
         entryPoints: [entry],
@@ -68,10 +70,13 @@ const manifest = JSON.parse(await readFile('package.json', 'utf8'), (key, value)
 delete manifest.private
 delete manifest.scripts
 const maplibreVersion = manifest.devDependencies['maplibre-gl']
+const rotateVersion = manifest.devDependencies['leaflet-rotate']
 delete manifest.devDependencies
 manifest.files = [
     'map-track-pos.js',
     'map-track-pos.src.js',
+    'leaflet-rotate.js',
+    'map-track-pos.leaflet-rotate.js',
     ...declarations,
     'react.js',
     'react.d.ts',
@@ -94,6 +99,7 @@ async function assetHash(file) {
 
 const demoHash = await assetHash('demo/demo.js')
 const cssHash = await assetHash('demo/demo.css')
+const adapterHash = await assetHash('dist/leaflet-rotate.js')
 
 function demoPage(hosted = false) {
     const version = encodeURIComponent(manifest.version)
@@ -102,6 +108,8 @@ function demoPage(hosted = false) {
         .replace('{{initial}}', () => initial)
         .replaceAll('{{version}}', version)
         .replace('{{maplibreVersion}}', maplibreVersion)
+        .replace('{{rotateVersion}}', rotateVersion)
+        .replace('{{adapterPath}}', (hosted ? './' : '../dist/') + 'leaflet-rotate.js?v=' + version + '&amp;h=' + adapterHash)
         .replace('{{demoHash}}', demoHash)
         .replace('{{cssHash}}', cssHash)
         .replace('{{scriptPath}}', hosted
@@ -116,4 +124,5 @@ for (const file of ['demo.css', 'demo.js', 'favicon.svg', 'preview.png']) {
     await copyFile('demo/' + file, 'dist/demo/' + file)
 }
 await copyFile('dist/map-track-pos.js', 'dist/demo/map-track-pos.js')
+await copyFile('dist/leaflet-rotate.js', 'dist/demo/leaflet-rotate.js')
 await writeFile('dist/demo/index.html', demoPage(true))

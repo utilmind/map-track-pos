@@ -22,6 +22,8 @@ Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1
 
 Rotate or tilt the map in MapLibre, then switch to Mapbox. Both GL tabs preserve the camera orientation. Switching to Leaflet keeps the center and adjusts the zoom to match the scale.
 
+In the local preview, check **Enable rotation** on either Leaflet tab. Drag the compass horizontally to rotate or vertically to tilt. The demo loads [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) and the adapter on demand. The setting applies to both Leaflet tabs. Open `/demo/?engine=leaflet2&rotate=1#50.45,30.52,12z,45b,25p` to try a shared view.
+
 All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
 ## Installation
@@ -146,6 +148,39 @@ const map = L.map('map').restoreViewport([50.4501, 30.5234, 12], {
 
 Add your tile layer as usual. The first call starts tracking automatically. Later calls do not replace the original handlers. `map.remove()` detaches them.
 
+### Leaflet rotation (unreleased)
+
+The optional adapter works with [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) on Leaflet 1 and 2. Use the core and adapter from the same local build. The published 1.2.1 package does not include the adapter.
+
+For classic scripts, load Leaflet and its CSS first, then load these files in order. Supply leaflet-rotate separately (tested with 0.6.2).
+
+```html
+<script src="leaflet-rotate.js"></script>
+<script src="dist/map-track-pos.js"></script>
+<script src="dist/map-track-pos.leaflet-rotate.js"></script>
+<script>
+    const MapClass = L.LeafletMap || L.Map
+    const map = new MapClass('map', { rotate: true })
+    map.restoreViewport([50.45, 30.52, 12])
+</script>
+```
+
+For ES modules, register the adapter on the same Leaflet namespace that leaflet-rotate has extended. This example uses the global Leaflet and leaflet-rotate scripts above, with the two map-track-pos modules from the locally installed package.
+
+```js
+import { bindViewport } from 'map-track-pos'
+import { installLeafletRotate } from 'map-track-pos/leaflet-rotate'
+
+installLeafletRotate(window.L)
+const MapClass = window.L.LeafletMap || window.L.Map
+const map = new MapClass('map', { rotate: true }).setView([50.45, 30.52], 12)
+const dispose = bindViewport(map)
+```
+
+The adapter uses the GL camera heading in URLs, storage and `getViewportInfo()`. For example, `45b` corresponds to `map.getBearing()` of 315° in leaflet-rotate and 45° in MapLibre or Mapbox. Pitch stays the same.
+
+With React, register the adapter on the client before calling `useMapTrackPos`. Use one tracker per map. The adapter listens for `rotate` and `pitch` and saves after a 100 ms pause. Maps without `rotate: true` keep their usual behavior.
+
 ### MapLibre GL JS
 
 Leave MapLibre’s built-in `hash` option off so only one tracker updates the URL. Given a map container and a MapLibre style, you can restore and track bounds like this.
@@ -229,11 +264,13 @@ Every pair in the URL is `latitude,longitude`. The letter `x` separates opposite
 | View | Example |
 | --- | --- |
 | Center and zoom | `#50.4501,30.5234,12z` |
-| MapLibre or Mapbox with bearing and pitch | `#50.4501,30.5234,12z,45b,30p` |
+| Bearing and pitch (GL or Leaflet with the rotation adapter) | `#50.4501,30.5234,12z,45b,30p` |
 | Leaflet bounds (NW × SE) | `#50.50,30.40x50.40,30.65` |
 | MapLibre or Mapbox bounds (NE × SW) | `#50.50,30.65x50.40,30.40` |
 
-MapLibre and Mapbox share the same format and can append nonzero bearing (`b`) and pitch (`p`) in degrees. When sharing a storage key with Leaflet, remember which engine saved the view. The demo adjusts the zoom by one level and normalizes the corners when switching between Leaflet and GL.
+MapLibre, Mapbox and the Leaflet rotation adapter append nonzero bearing (`b`) and pitch (`p`) in degrees. When sharing a storage key with Leaflet, remember which engine saved the view. The demo adjusts the zoom by one level and normalizes the corners when switching between Leaflet and GL.
+
+The [optional Leaflet adapter](#leaflet-rotation-unreleased) uses the same `b` and `p` suffixes. It stores northwest and southeast corners for a flat, north-up view, fits those bounds before restoring orientation, and treats missing angles as zero.
 
 The plugin reads the hash on restore and does not listen for later `hashchange` events. Updates use `history.replaceState()`, preserving `history.state` without adding a history entry for every move.
 

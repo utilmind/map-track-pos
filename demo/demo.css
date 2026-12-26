@@ -80,7 +80,37 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 .modes { margin-left: auto; display: flex; gap: 16px; padding-right: 14px; border-right: 1px solid #c7d6d3 }
 .modes label { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 600 14px system-ui }
 .modes input { margin: 0; accent-color: #00765f; width: 16px; height: 16px }
-.modes label:first-child { border-right: 1px solid #c7d6d3; padding-right: 16px }
+.modes .rotation, .modes .hash-toggle { border-right: 1px solid #c7d6d3; padding-right: 16px }
+.rotation:not([hidden]) { display: flex; align-items: center; gap: 5px; position: relative }
+.rotation button {
+    padding: 0;
+    width: 17px;
+    height: 17px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: #42675e;
+    font: bold 12px/1 Georgia, serif;
+}
+.rotation button:is(:hover, :focus) { background: #16363b; color: white }
+#rotate-tip {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1100;
+    width: min(280px, 86vw);
+    padding: 10px 13px;
+    border-radius: 8px;
+    background: #16363b;
+    box-shadow: 0 4px 12px #152d3226;
+    color: white;
+    font-size: 13px;
+}
+.rotation:not(.dismissed):is(:hover, :focus-within) #rotate-tip { display: block }
+@media (min-width: 1121px) {
+    [role=tab] { padding-inline: 11px }
+    .modes { gap: 12px }
+}
 @media (max-width: 1120px) {
     .toolbar { flex-wrap: wrap }
     .modes { order: 1; width: 100%; border: 0; padding: 0; gap: 22px }
@@ -99,7 +129,8 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     header a { padding: 9px 11px; gap: 6px }
     .modes { order: 0; flex: 1; width: auto; margin: 0; gap: 6px; justify-content: space-between }
     .modes label { font-size: clamp(12px, 3.5vw, 14px); gap: 4px }
-    .modes label:first-child { padding-right: 0; border: 0 }
+    .modes .hash-toggle { padding-right: 0; border: 0 }
+    .modes .rotation { padding-right: 6px }
     #reset { font-size: 20px; padding: 2px 5px; border-left: 1px solid #c7d6d3; border-radius: 0 }
     #reset span { display: none }
     button { font-size: 13px; padding: 11px 9px }
@@ -108,6 +139,9 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     #copy { width: 100% }
     .stage { height: 53svh }
     footer { gap: 3px }
+}
+@media (max-width: 560px) {
+    .modes:has(.rotation:not([hidden])) { display: grid; grid-template-columns: auto auto; gap: 0 10px }
 }
 @media (max-width: 420px) {
     [role=tablist] { display: grid; grid-template-columns: 1fr 1fr }

@@ -8,10 +8,13 @@ const pos = 'map-track-pos.demo.pos'
 // Exercise the generated page with local libraries, without a CDN or tile server.
 async function serve(route) {
     const { origin, pathname } = new URL(route.request().url())
-    if (origin === 'http://map.test' && /^\/(demo\/(demo\.js|demo\.css|favicon\.svg)?|dist\/map-track-pos\.js)$/.test(pathname)) {
+    if (origin === 'http://map.test' && /^\/(demo\/(demo\.js|demo\.css|favicon\.svg)?|dist\/(map-track-pos|leaflet-rotate)\.js)$/.test(pathname)) {
         return route.fulfill({ path: pathname === '/demo/' ? 'demo/index.html' : pathname.slice(1) })
     }
     const file = pathname.split('/').pop()
+    if (file === 'leaflet-rotate.js') {
+        return route.fulfill({ path: 'node_modules/leaflet-rotate/dist/leaflet-rotate.js' })
+    }
     if (/^leaflet\.(css|js)$/.test(file)) {
         const library = pathname.includes('leaflet@1.') ? 'leaflet-v1' : 'leaflet'
         return route.fulfill({ path: 'node_modules/' + library + '/dist/' + file })
@@ -53,6 +56,132 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         await page.route('**/*', serve)
         return page
     }
+
+    await t.test('a rotation link carries both angles across Leaflet versions, MapLibre and reloads', async t => {
+        const page = await open(t)
+        await page.goto(base + '?engine=leaflet2&rotate=1#50,30,9z,45b,25p&filter=1')
+        await ready(page, 'leaflet2')
+        for (const engine of ['leaflet2', 'leaflet', 'maplibre', 'leaflet2']) {
+            await page.click('#' + engine)
+            await ready(page, engine)
+            assert.equal(await page.isVisible('#rotate'), engine !== 'maplibre')
+            assert.equal(await page.isChecked('#rotate'), true)
+            assert.match(new URL(page.url()).hash, /,45b,25p&filter=1$/)
+        }
+        await page.uncheck('#show-hash')
+        await page.reload()
+        await ready(page, 'leaflet2')
+        assert.equal(new URL(page.url()).hash, '')
+        assert.match(await stored(page), /,45b,25p$/)
+        await page.click('#reset')
+        assert.doesNotMatch(await stored(page), /[bp]$/)
+    })
+
+    await t.test('tilted Prague landmarks stay in place across Leaflet and GL tabs', async t => {
+        const page = await open(t)
+        const bounds = '50.243670905204425,14.119071664815216x49.961335384813694,14.809078859273049'
+        await page.goto(base + '?engine=leaflet2&rotate=1#' + bounds + ',64.15923864511979b,44.5p')
+        await ready(page, 'leaflet2')
+        let reference
+        for (const engine of ['leaflet2', 'maplibre', 'leaflet', 'leaflet2']) {
+            await page.click('#' + engine)
+            await ready(page, engine)
+            const points = await page.evaluate(id => {
+                /* global maps */
+                const map = maps.get(id)
+                return [[50.2, 14.46], [50.1, 14.66], [50, 14.26]].map(([lat, lng]) => {
+                    const point = id === 'maplibre' ? map.project([lng, lat]) : map.latLngToContainerPoint([lat, lng])
+                    return [point.x, point.y]
+                })
+            }, engine)
+            reference ??= points
+            points.forEach(([x, y], i) => {
+                const [left, top] = reference[i]
+                assert.ok(Math.hypot(x - left, y - top) < 1, engine + ' displaced point ' + i)
+            })
+        }
+    })
+
+    await t.test('toggling rotation loads the adapter on demand and preserves the map', async t => {
+        const page = await open(t)
+        const requests = []
+        page.on('request', request => {
+            if (request.url().includes('leaflet-rotate')) {
+                requests.push(request.url())
+            }
+        })
+        await page.goto(base + '?engine=leaflet#48,12,8z')
+        await ready(page, 'leaflet')
+        assert.equal(requests.length, 0)
+        for (const enabled of [true, false, true]) {
+            await page.setChecked('#rotate', enabled)
+            await ready(page, 'leaflet')
+            assert.equal(await page.isVisible('.leaflet-control-rotate'), enabled)
+            assert.equal(new URL(page.url()).searchParams.has('rotate'), enabled)
+            const [lat, lng, zoom] = (await stored(page)).split(',')
+            assert.ok(Math.abs(Number(lat) - 48) < 1e-8)
+            assert.ok(Math.abs(Number(lng) - 12) < 1e-8)
+            assert.equal(zoom, '8z')
+        }
+        assert.equal(requests.length, 2)
+        await page.click('[value=bounds]')
+        await page.click('.cities a')
+        assert.equal(new URL(page.url()).hash, await page.locator('.cities a').first().getAttribute('href'))
+    })
+
+    for (const engine of ['leaflet2', 'leaflet']) {
+        await t.test(engine + ' accepts right-button drags after re-enabling rotation', async t => {
+            const page = await open(t)
+            await page.goto(base + '?engine=' + engine + '#48,12,8z')
+            await ready(page, engine)
+            for (const enabled of [true, false, true]) {
+                await page.setChecked('#rotate', enabled)
+                await ready(page, engine)
+                if (!enabled) {
+                    assert.doesNotMatch(await stored(page), /[bp]$/)
+                    continue
+                }
+                const box = await page.locator('.stage').boundingBox()
+                const x = box.x + box.width / 2
+                const y = box.y + box.height / 2 - 20
+                await page.mouse.move(x, y)
+                await page.mouse.down({ button: 'right' })
+                await page.mouse.move(x + 60, y - 20, { steps: 4 })
+                await page.mouse.up({ button: 'right' })
+                await page.waitForFunction(() => /,-[\d.]+b,10p$/.test(globalThis.location.hash))
+                assert.equal(await stored(page), new URL(page.url()).hash.slice(1))
+            }
+        })
+    }
+
+    await t.test('dragging the compass updates bounds, and disabling rotation drops both angles', async t => {
+        const page = await open(t)
+        await page.setViewportSize({ width: 375, height: 780 })
+        await page.goto(base + '?engine=leaflet2&rotate=1#51,29x49,31&filter=1')
+        await ready(page, 'leaflet2')
+        const help = page.getByRole('button', { name: 'About map rotation' })
+        await help.focus()
+        assert.ok(await page.isVisible('#rotate-tip'))
+        assert.match(await page.innerText('#rotate-tip'), /leaflet-rotate/)
+        await page.keyboard.press('Escape')
+        assert.equal(await page.isVisible('#rotate-tip'), false)
+        assert.ok(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth))
+
+        const compass = await page.locator('.leaflet-control-rotate-toggle').boundingBox()
+        await page.mouse.move(compass.x + 10, compass.y + 10)
+        await page.mouse.down()
+        await page.mouse.move(compass.x + 60, compass.y - 50, { steps: 4 })
+        await page.mouse.up()
+        await page.waitForFunction(() => /b,[\d.]+p&filter=1$/.test(globalThis.location.hash))
+        const tilted = new URL(page.url()).hash
+        assert.match(tilted, /x.*b,.*p&filter=1$/)
+        await page.reload()
+        await ready(page, 'leaflet2')
+        assert.equal(new URL(page.url()).hash, tilted)
+        await page.uncheck('#rotate')
+        await ready(page, 'leaflet2')
+        assert.equal(new URL(page.url()).hash, tilted.replace(/,-[\d.]+b,[\d.]+p/, ''))
+    })
 
     await t.test('switching before the first engine loads preserves the link and its scale', async t => {
         const page = await open(t)

@@ -1,7 +1,8 @@
 /*! map-track-pos 1.2.1 | (c) github.com/utilmind/map-track-pos | MIT */
 
 import type { MapViewport, MapViewportOptions, TrackingState, ViewportMap, ViewportOptions } from './types.js'
-import { restoreSavedViewport, trackViewport } from './helpers.js'
+import { isGLMap, restoreSavedViewport, trackViewport, watchViewport } from './helpers.js'
+import { applyLeafletView } from './leaflet.js'
 
 export type { GLBounds, GLHelpers, GLMap, GLView, MapViewport, MapViewportOptions, ViewportMap, ViewportOptions } from './types.js'
 export { installLeaflet } from './leaflet.js'
@@ -54,38 +55,22 @@ export function trackMapViewport(map: ViewportMap, { mode, storageKey, syncHash 
 // Each subscription owns its last saved value, including after a React remount.
 export function bindViewport(map: ViewportMap, options: ViewportOptions = {}): () => void {
     const { isCenterZoom = true, storageKey, noHashline = false, restore = true } = options
-    const leaflet = typeof map.getPitch !== 'function'
+    const leaflet = !isGLMap(map)
     const state = {}
     const view = restore && restoreSavedViewport(
         null, isCenterZoom, storageKey, noHashline, leaflet
     ) as MapViewport | null
 
     if (view) {
-        if (view.bounds) {
+        if (leaflet) {
+            applyLeafletView(map, view, { animate: false })
+        } else if (view.bounds) {
             map.fitBounds(view.bounds, { animate: false })
-            if (!leaflet) {
-                map.jumpTo({ bearing: view.bearing, pitch: view.pitch })
-            }
-        } else if (leaflet) {
-            if (view.center && view.zoom !== undefined) {
-                map.setView(view.center, view.zoom, { animate: false })
-            }
+            map.jumpTo({ bearing: view.bearing, pitch: view.pitch })
         } else {
             map.jumpTo(view)
         }
     }
 
-    const save = () => trackViewport(map, isCenterZoom, storageKey, noHashline, state)
-    const endEvent = leaflet ? 'unload' : 'remove'
-
-    function dispose() {
-        map.off('moveend', save)
-        map.off(endEvent, dispose)
-        window.removeEventListener('beforeunload', save)
-    }
-
-    map.on('moveend', save)
-    map.on(endEvent, dispose)
-    window.addEventListener('beforeunload', save)
-    return dispose
+    return watchViewport(map, () => trackViewport(map, isCenterZoom, storageKey, noHashline, state))
 }
