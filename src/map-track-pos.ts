@@ -118,6 +118,7 @@ export interface GLView<B = GLBounds> {
     toString(isCenterZoom?: boolean): string | undefined
 }
 
+// Leaflet.js corners (NW+SE unlike SW+NE used in Mapbox/MapLibre)
 interface ViewInfo extends GLView<Corners | LeafletBounds | GLBounds | null> {
     latNW?: number
     lngNW?: number
