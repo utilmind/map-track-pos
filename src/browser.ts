@@ -14,14 +14,14 @@ declare const window: {
     mapboxgl?: { LngLatBounds: unknown }
 }
 
-window.MapTrackPos = Object.freeze({
+window.MapTrackPos = {
     bindViewport,
     createGLHelpers,
     installLeaflet,
     installMapbox,
     restoreMapViewport,
     trackMapViewport
-})
+}
 
 if (window.L && (window.L.LeafletMap || window.L.Map)) {
     installLeaflet(window.L)
