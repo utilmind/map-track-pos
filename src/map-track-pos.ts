@@ -26,7 +26,9 @@ import type {
 
 export type { GLBounds, GLHelpers, GLMap, GLView, MapViewport, MapViewportOptions, ViewportMap, ViewportOptions } from './types.js'
 
-// --- Defaults ---
+
+// Defaults
+// ========
 
 const defStorageKey = 'map-pos'
 const defIsCenterZoom = true
@@ -34,7 +36,9 @@ const hashDelimiter = '&'
 // A quick reload can leave the URL one move behind the stored view.
 const storagePriorityMs = 5000
 
-// --- Shared helpers ---
+
+// Shared helpers
+// ==============
 
 // Hidden map tabs must not overwrite the visible map's position.
 function isVisible(el: { offsetWidth: number } | null) {
@@ -57,7 +61,25 @@ function updateHash(hash: string | undefined, noHashline?: boolean) {
     }
 }
 
-// --- GL bounds ---
+
+// Coordinate display
+// ==================
+
+function latLngToStr(latLng: LatLng | Point, numClass?: string) {
+    const array = Array.isArray(latLng)
+    const lat = array ? latLng[0] : latLng.lat
+    const lng = array ? latLng[1] : latLng.lng
+
+    const start = numClass ? '<span class="' + numClass + '">' : ''
+    const end = numClass ? '</span>' : ''
+
+    return start + Math.abs(+lat.toFixed(3)) + end + '°' + (lat > 0 ? 'N' : 'S') + ' / '
+        + start + Math.abs(+lng.toFixed(3)) + end + '°' + (lng > 0 ? 'E' : 'W')
+}
+
+
+// GL bounds
+// =========
 
 // Measure a north-up, untilted GL viewport without moving the live camera.
 function getStraightBounds(map: GLMap, Bounds?: BoundsConstructor, current = map.getBounds()) {
@@ -107,7 +129,9 @@ function boundsArray(bounds: GLBounds | Corners) {
     return [[sw.lng, sw.lat], [ne.lng, ne.lat]]
 }
 
-// --- Viewport parsing and formatting ---
+
+// Parsing and formatting
+// ======================
 
 function parseNumber(value: string) {
     if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) {
@@ -246,7 +270,9 @@ function formatViewport(this: ViewInfo, isCenterZoom?: boolean) {
     return value
 }
 
-// --- Reading and saving views ---
+
+// Reading and saving views
+// ========================
 
 // For a map, pass true for bounds or -1 for unrotated GL bounds.
 // For a hash string, the second argument selects Leaflet coordinate order.
@@ -431,7 +457,9 @@ function restoreSavedViewport<T>(
     return defViewport
 }
 
-// --- Manual tracking ---
+
+// Manual tracking
+// ===============
 
 // Read the camera before constructing a GL map. Return only constructor options.
 export function restoreMapViewport(
@@ -468,21 +496,53 @@ export function trackMapViewport(map: ViewportMap, { mode, storageKey, syncHash 
     trackViewport(map, mode !== 'bounds', storageKey, !syncHash, state)
 }
 
-// --- Coordinate display ---
 
-function latLngToStr(latLng: LatLng | Point, numClass?: string) {
-    const array = Array.isArray(latLng)
-    const lat = array ? latLng[0] : latLng.lat
-    const lng = array ? latLng[1] : latLng.lng
+// Automatic tracking
+// ==================
 
-    const start = numClass ? '<span class="' + numClass + '">' : ''
-    const end = numClass ? '</span>' : ''
+// Attach to an existing map without installing methods on its prototype.
+// Each subscription owns its last saved value, including after a React remount.
+export function bindViewport(map: ViewportMap, options: ViewportOptions = {}): () => void {
+    const { isCenterZoom = true, storageKey, noHashline = false, restore = true } = options
+    const leaflet = typeof map.getPitch !== 'function'
+    const state = {}
+    const view = restore && restoreSavedViewport(
+        null, isCenterZoom, storageKey, noHashline, leaflet
+    ) as MapViewport | null
 
-    return start + Math.abs(+lat.toFixed(3)) + end + '°' + (lat > 0 ? 'N' : 'S') + ' / '
-        + start + Math.abs(+lng.toFixed(3)) + end + '°' + (lng > 0 ? 'E' : 'W')
+    if (view) {
+        if (view.bounds) {
+            map.fitBounds(view.bounds, { animate: false })
+            if (!leaflet) {
+                map.jumpTo({ bearing: view.bearing, pitch: view.pitch })
+            }
+        } else if (leaflet) {
+            if (view.center && view.zoom !== undefined) {
+                map.setView(view.center, view.zoom, { animate: false })
+            }
+        } else {
+            map.jumpTo(view)
+        }
+    }
+
+    const save = () => trackViewport(map, isCenterZoom, storageKey, noHashline, state)
+    const endEvent = leaflet ? 'unload' : 'remove'
+
+    function dispose() {
+        map.off('moveend', save)
+        map.off(endEvent, dispose)
+        window.removeEventListener('beforeunload', save)
+    }
+
+    map.on('moveend', save)
+    map.on(endEvent, dispose)
+    window.addEventListener('beforeunload', save)
+    return dispose
 }
 
-// --- Leaflet integration ---
+
+// Leaflet integration
+// ===================
 
 export function installLeaflet(namespace: LeafletNamespace): void {
     const L = namespace as {
@@ -491,6 +551,8 @@ export function installLeaflet(namespace: LeafletNamespace): void {
         LatLngBounds: new (...args: never[]) => LeafletBounds
     }
     const MapClass = L.LeafletMap || L.Map
+
+    // Export to L.LeafletMap or L.Map depending on which is available
     MapClass.include({
 
         // Set after restoration to "hash", "storage" or false for the default view.
@@ -602,7 +664,9 @@ export function installLeaflet(namespace: LeafletNamespace): void {
 
 }
 
-// --- MapLibre GL JS and Mapbox GL JS integration ---
+
+// MapLibre GL JS and Mapbox GL JS integration
+// ===========================================
 
 /** Create independent helpers for a MapLibre or Mapbox module, including read-only ES modules. */
 export function createGLHelpers<B extends GLBounds>({ LngLatBounds }: {
@@ -611,6 +675,7 @@ export function createGLHelpers<B extends GLBounds>({ LngLatBounds }: {
     const read = (map: GLMap<B> | string, bounds?: boolean | number) =>
         getViewportInfo(map, bounds, LngLatBounds) as GLView<B> | false
 
+    // Export to the GLHelpers interface (Mapbox / MapLibre)
     return {
         getViewportInfo: read,
         getStraightBounds: map => getStraightBounds(map, LngLatBounds) as B | null,
@@ -649,46 +714,4 @@ export function createGLHelpers<B extends GLBounds>({ LngLatBounds }: {
 // Preserve registration on the mutable Mapbox global used by classic scripts.
 export function installMapbox(namespace: { LngLatBounds: unknown }): void {
     Object.assign(namespace, createGLHelpers(namespace as { LngLatBounds: BoundsConstructor }))
-}
-
-// --- Automatic tracking ---
-
-// Attach to an existing map without installing methods on its prototype.
-// Each subscription owns its last saved value, including after a React remount.
-export function bindViewport(map: ViewportMap, options: ViewportOptions = {}): () => void {
-    const { isCenterZoom = true, storageKey, noHashline = false, restore = true } = options
-    const leaflet = typeof map.getPitch !== 'function'
-    const state = {}
-    const view = restore && restoreSavedViewport(
-        null, isCenterZoom, storageKey, noHashline, leaflet
-    ) as MapViewport | null
-
-    if (view) {
-        if (view.bounds) {
-            map.fitBounds(view.bounds, { animate: false })
-            if (!leaflet) {
-                map.jumpTo({ bearing: view.bearing, pitch: view.pitch })
-            }
-        } else if (leaflet) {
-            if (view.center && view.zoom !== undefined) {
-                map.setView(view.center, view.zoom, { animate: false })
-            }
-        } else {
-            map.jumpTo(view)
-        }
-    }
-
-    const save = () => trackViewport(map, isCenterZoom, storageKey, noHashline, state)
-    const endEvent = leaflet ? 'unload' : 'remove'
-
-    function dispose() {
-        map.off('moveend', save)
-        map.off(endEvent, dispose)
-        window.removeEventListener('beforeunload', save)
-    }
-
-    map.on('moveend', save)
-    map.on(endEvent, dispose)
-    window.addEventListener('beforeunload', save)
-    return dispose
 }
