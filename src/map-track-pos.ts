@@ -577,7 +577,10 @@ export function installLeaflet(namespace: LeafletNamespace): void {
         ) {
             // In map-track-pos 1.0, callers passed the zoom as a separate argument.
             if (typeof options === 'number' || legacy.length > 0) {
-                defViewport = { center: defViewport, zoom: typeof options === 'number' ? options : undefined }
+                defViewport = {
+                    center: defViewport,
+                    zoom: typeof options === 'number' ? options : undefined,
+                }
                 options = legacy[0]
             }
             if (!options) {
