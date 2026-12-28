@@ -81,7 +81,11 @@ test('both demo builds pair the four tabs with their panels and load the tested 
         })
         assert.equal(document.querySelectorAll('link[rel=stylesheet]').length, 1)
         assert.equal(document.querySelector('link[rel=stylesheet]').id, 'demo-css')
-        assert.equal(document.querySelectorAll('script[src]').length, 2)
+        const scripts = [...document.querySelectorAll('script[src]:not([defer])')]
+        assert.deepEqual(scripts.map(script => script.src), [
+            'https://cdn.jsdelivr.net/npm/jquery@' + devDependencies.jquery + '/dist/jquery.slim.min.js',
+            'https://cdn.jsdelivr.net/npm/form-saver-jquery@' + devDependencies['form-saver-jquery'] + '/form-saver.js'
+        ])
         for (const tab of tabs) {
             assert.match(tab.dataset.src, /^https:\/\/.+\/dist\/.+\.m?js$/)
         }
@@ -112,8 +116,10 @@ test('only the official demo domain loads Google Tag Manager', () => {
     }
 })
 
-test('the demo selects the saved tab and shared view before deferred scripts run', () => {
+test('the demo selects the saved tab and shared view before map scripts run', () => {
     const html = readFileSync(new URL('demo/index.html', root), 'utf8')
+    const jquery = readFileSync(new URL('../node_modules/jquery/dist/jquery.slim.min.js', root), 'utf8')
+    const plugin = readFileSync(new URL('../node_modules/form-saver-jquery/form-saver.js', root), 'utf8')
     for (const [suffix, engine, showHash, format] of [
         ['', 'maplibre', false, 'bounds'],
         ['?engine=leaflet', 'leaflet', false, 'bounds'],
@@ -122,14 +128,16 @@ test('the demo selects the saved tab and shared view before deferred scripts run
     ]) {
         const { window } = new JSDOM(html, {
             url: 'https://example.org/' + suffix,
-            runScripts: 'dangerously',
-            beforeParse({ localStorage }) {
-                localStorage.setItem('map-track-pos.demo.engine', 'maplibre')
-                localStorage.setItem('map-track-pos.demo.showHash', 'false')
-                localStorage.setItem('map-track-pos.demo.pos', '50,30x49,29|123')
-            }
+            runScripts: 'outside-only'
         })
-        const { document } = window
+        const { document, localStorage } = window
+        localStorage.setItem('map-track-pos.demo.settings', JSON.stringify({
+            engine: 'maplibre', showHash: 0, format: 'bounds'
+        }))
+        localStorage.setItem('map-track-pos.demo.pos', '50,30x49,29|123')
+        window.eval(jquery)
+        window.eval(plugin)
+        window.eval(document.querySelector('main script:not([src])').textContent)
         assert.equal(document.querySelector('[aria-selected=true]').id, engine)
         assert.equal(document.querySelector('[role=tabpanel]:not([hidden])').id, engine + '-map')
         assert.equal(document.querySelector('#show-hash').checked, showHash)

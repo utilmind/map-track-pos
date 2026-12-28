@@ -13,6 +13,10 @@ async function serve(route) {
         return route.fulfill({ path: pathname === '/demo/' ? 'demo/index.html' : pathname.slice(1) })
     }
     const file = pathname.split('/').pop()
+    if (file === 'jquery.slim.min.js' || file === 'form-saver.js') {
+        const path = file === 'form-saver.js' ? 'form-saver-jquery/' : 'jquery/dist/'
+        return route.fulfill({ path: 'node_modules/' + path + file })
+    }
     if (file === 'leaflet-rotate.js') {
         return route.fulfill({ path: 'node_modules/leaflet-rotate/dist/leaflet-rotate.js' })
     }
@@ -57,6 +61,49 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         await page.route('**/*', serve)
         return page
     }
+
+    await t.test('FormSaver restores the toolbar without overwriting the map URL or saving on pans', async t => {
+        const page = await open(t)
+        const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('map-track-pos.demo.settings')))
+        await page.goto(base + '?engine=leaflet&rotate=1#50,30,9z&filter=1')
+        await ready(page, 'leaflet')
+        await page.check('[value=bounds]')
+        assert.match(page.url(), /&filter=1$/)
+        await page.uncheck('#show-hash')
+        const saved = await settings()
+        assert.equal(saved.engine, 'leaflet')
+        assert.equal(saved.format, 'bounds')
+        assert.equal(saved.rotate, 1)
+        assert.equal(saved.showHash, 0)
+        assert.ok(saved._fs_ts)
+        await page.evaluate(() => maps.get('leaflet').panBy([40, 20], { animate: false }))
+        assert.deepEqual(await settings(), saved)
+
+        // No URL or stored coordinates to infer any toolbar state from.
+        await page.evaluate(key => localStorage.removeItem(key), pos)
+        await page.goto(base)
+        await ready(page, 'leaflet')
+        assert.ok(await page.isChecked('#rotate'))
+        assert.ok(await page.isChecked('[value=bounds]'))
+        assert.equal(await page.isChecked('#show-hash'), false)
+        await page.goto(base + '?engine=leaflet2&rotate=0#44,22,9z&filter=1')
+        await ready(page, 'leaflet2')
+        assert.equal(await page.isChecked('#rotate'), false)
+        assert.ok(await page.isChecked('#show-hash'))
+        assert.ok(await page.isChecked('[value=center]'))
+        assert.equal(new URL(page.url()).hash, '#44,22,9z&filter=1')
+        await page.getByRole('link', { name: 'Kyiv' }).click()
+        assert.equal((await settings()).format, 'bounds')
+    })
+
+    await t.test('the map still opens when FormSaver is unavailable', async t => {
+        const page = await open(t)
+        await page.route('**/form-saver.js', route => route.abort())
+        await page.goto(base + '#44,22,9z&filter=1')
+        await ready(page, 'leaflet2')
+        assert.equal(await stored(page), '44,22,9z')
+        assert.equal(new URL(page.url()).hash, '#44,22,9z&filter=1')
+    })
 
     await t.test('a rotation link carries both angles across Leaflet versions, MapLibre and reloads', async t => {
         const page = await open(t)

@@ -22,6 +22,8 @@ Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1
 
 [Try a rotated view of Kyiv](https://map-track-pos.utilmind.com/?engine=leaflet2&rotate=1#50.45,30.52,12z,45b,25p). Drag the compass horizontally to rotate or vertically to tilt, then switch tabs to compare the same view across all four engines. **Enable rotation** applies to both Leaflet tabs and loads [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) and the [adapter](#leaflet-rotation) on demand.
 
+[FormSaver](https://form-saver.utilmind.com/jquery/) remembers the active tab, rotation, **Show #hash** and the view format in `map-track-pos.demo.settings`. Only the demo loads jQuery Slim and FormSaver from jsDelivr.
+
 All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
 ## Installation

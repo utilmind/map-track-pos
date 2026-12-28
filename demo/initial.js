@@ -2,37 +2,33 @@
 window.demoState = (() => {
     const tabs = [...document.querySelectorAll('[role=tab]')]
     const stage = document.querySelector('.stage')
-    const showHash = document.querySelector('#show-hash')
-    const rotate = document.querySelector('#rotate')
+    const settingsForm = document.querySelector('.modes')
+    const { showHash, rotate, format } = settingsForm.elements
     const prefix = 'map-track-pos.demo.'
     const key = prefix + 'pos'
     const params = new URL(location.href).searchParams
-    const requested = params.get('engine')
     const hash = location.hash.split('&', 1)[0]
-    let savedEngine, stored, preference
 
+    // The map owns the URL. FormSaver only manages the toolbar.
+    const settings = window.jQuery?.(settingsForm).initFormSaver?.({
+        storageKey: prefix + 'settings', noUseHash: true, debounceMs: 0
+    })
+    const savedEngine = settingsForm.elements.engine.value
+    const requested = params.get('engine') || savedEngine
+    const engine = tabs.find(tab => tab.id === requested)?.id || 'leaflet2'
+    let stored
     try {
-        savedEngine = localStorage.getItem(prefix + 'engine')
-        preference = localStorage.getItem(prefix + 'showHash')
-        rotate.checked = localStorage.getItem(prefix + 'rotate') === 'true'
         stored = localStorage.getItem(key)
-        // Older demos remembered the engine only in storage-only mode.
-        if (!stored && savedEngine && tabs.some(tab => tab.id === savedEngine)) {
-            stored = localStorage.getItem(prefix + savedEngine)
-            if (stored) {
-                localStorage.setItem(key, stored)
-            }
-        }
     } catch {
-        // A shared link also works when storage is blocked.
+        // Shared links also work when storage is blocked.
     }
-
-    const engine = tabs.find(tab => tab.id === (requested || savedEngine))?.id || 'leaflet2'
     const position = hash || stored?.split('|')[0] || ''
     if (params.has('rotate')) {
         rotate.checked = params.get('rotate') === '1'
     }
-    showHash.checked = Boolean(hash) || (preference === null ? !savedEngine : preference !== 'false')
+    if (hash) {
+        showHash.checked = true
+    }
 
     function select(engine) {
         stage.dataset.engine = engine
@@ -47,7 +43,7 @@ window.demoState = (() => {
 
     function updateFormat(center) {
         stage.classList.toggle('bounds', !center)
-        document.querySelector(center ? '[value=center]' : '[value=bounds]').checked = true
+        format.value = center ? 'center' : 'bounds'
         document.querySelector('#copy').hidden = !showHash.checked
         document.querySelector('label[for=hash]').textContent = showHash.checked ? 'URL hash' : 'localStorage · ' + key
         document.querySelector('#hint').textContent = !showHash.checked
@@ -57,12 +53,12 @@ window.demoState = (() => {
                 : 'Open the link on a different screen to fit the saved area.'
     }
 
-    const centerZoom = !position.includes('x')
+    const centerZoom = position ? !position.includes('x') : format.value === 'center'
     select(engine)
     updateFormat(centerZoom)
     document.querySelector('main').classList.add('ready')
     return {
-        tabs, stage, showHash, rotate, prefix, key, engine, savedEngine,
+        tabs, stage, settingsForm, settings, key, engine, savedEngine,
         hash, position, centerZoom, select, updateFormat
     }
 })()

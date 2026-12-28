@@ -1,7 +1,7 @@
 'use strict'
 
 const {
-    tabs, stage, showHash, rotate, prefix, key, engine: initialEngine, savedEngine,
+    tabs, stage, settingsForm, settings, key, engine: initialEngine, savedEngine,
     hash, position, centerZoom, select, updateFormat
 } = window.demoState
 const hashField = document.querySelector('#hash')
@@ -21,7 +21,7 @@ let active
 let sharedBounds
 let fittedView
 let view = home
-const formats = document.querySelectorAll('input[name="format"]')
+const { showHash, rotate, format } = settingsForm.elements
 let isCenterZoom = centerZoom
 
 const rotation = rotate.closest('.rotation')
@@ -33,21 +33,16 @@ rotation.onkeydown = event => {
     }
 }
 rotation.querySelector('button').onclick = () => rotation.classList.remove('dismissed')
-rotate.onchange = () => {
-    rotation.classList.add('dismissed')
-    activate(stage.dataset.engine, true)
-}
-
-showHash.onchange = () => {
+settingsForm.onchange = event => {
+    if (event.target === rotate) {
+        rotation.classList.add('dismissed')
+        activate(stage.dataset.engine, true)
+        return
+    }
+    isCenterZoom = format.value === 'center'
     updateFormat(isCenterZoom)
     publish()
 }
-
-formats.forEach(input => input.onchange = () => {
-    isCenterZoom = input.value === 'center'
-    updateFormat(isCenterZoom)
-    publish()
-})
 
 // Use Leaflet's 256 px world at zoom zero as the common scale.
 // Both GL engines start at 512 px, so their equivalent zoom is one less.
@@ -103,9 +98,6 @@ function publish() {
     hashField.value = showHash.checked ? url.hash : value
     try {
         localStorage.setItem(key, value + '|' + Date.now())
-        localStorage.setItem(prefix + 'engine', active)
-        localStorage.setItem(prefix + 'showHash', String(showHash.checked))
-        localStorage.setItem(prefix + 'rotate', String(rotate.checked))
     } catch {
         if (!showHash.checked) {
             hashField.value = 'Storage unavailable'
@@ -394,6 +386,8 @@ async function activate(engine, rebuild = false) {
         }
         active = engine
         initialized = true
+        settingsForm.elements.engine.value = engine
+        settings?.saveForm()
     } catch (error) {
         if (requested !== request) {
             return
@@ -438,6 +432,7 @@ document.querySelector('.cities').onclick = event => {
     view = home
     isCenterZoom = false
     updateFormat(isCenterZoom)
+    settings?.saveForm()
 
     const map = maps.get(active)
     const gl = glHelpers.get(active)

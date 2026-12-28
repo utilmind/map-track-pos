@@ -71,6 +71,8 @@ delete manifest.private
 delete manifest.scripts
 const maplibreVersion = manifest.devDependencies['maplibre-gl']
 const rotateVersion = manifest.devDependencies['leaflet-rotate']
+const jqueryVersion = manifest.devDependencies.jquery
+const formSaverVersion = manifest.devDependencies['form-saver-jquery']
 delete manifest.devDependencies
 manifest.files = [
     'map-track-pos.js',
@@ -109,6 +111,8 @@ function demoPage(hosted = false) {
         .replaceAll('{{version}}', version)
         .replace('{{maplibreVersion}}', maplibreVersion)
         .replace('{{rotateVersion}}', rotateVersion)
+        .replace('{{jqueryVersion}}', jqueryVersion)
+        .replace('{{formSaverVersion}}', formSaverVersion)
         .replace('{{adapterPath}}', (hosted ? './' : '../dist/') + 'leaflet-rotate.js?v=' + version + '&amp;h=' + adapterHash)
         .replace('{{demoHash}}', demoHash)
         .replace('{{cssHash}}', cssHash)
