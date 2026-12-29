@@ -32,6 +32,7 @@ rotation.onkeydown = event => {
     }
 }
 rotation.querySelector('button').onclick = () => rotation.classList.remove('dismissed')
+includeFilters.onchange = publish
 settingsForm.onchange = event => {
     if (event.target === rotate) {
         rotation.classList.add('dismissed')

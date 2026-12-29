@@ -100,7 +100,8 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         const suffix = '&filter=a%2Cb&tag=1&tag=2'
         await page.goto(base + '?engine=leaflet&rotate=1#50,30,9z' + suffix)
         await ready(page, 'leaflet')
-        const toggle = page.locator('#include-filters')
+        const toggle = page.getByRole('checkbox', { name: 'Include filters to #hash' })
+        assert.ok(await toggle.evaluate(input => input.closest('article') && input.form?.matches('.modes')))
         assert.equal(await toggle.isChecked(), false)
         await toggle.check()
         const shared = () => new URL(page.url()).hash

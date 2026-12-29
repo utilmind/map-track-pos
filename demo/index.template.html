@@ -58,7 +58,7 @@
             <button role="tab" id="mapbox" aria-controls="mapbox-map" aria-selected="false" tabindex="-1"
                 data-src="https://unpkg.com/mapbox-gl@1.13.3/dist/mapbox-gl.js" data-global="mapboxgl">Mapbox GL JS</button>
         </div>
-        <form class="modes" aria-label="Save map view">
+        <form class="modes" id="map-settings" aria-label="Save map view">
             <input hidden name="engine" />
             <div class="rotation">
                 <label><input type="checkbox" id="rotate" name="rotate" aria-describedby="rotate-tip"
@@ -69,7 +69,6 @@
                     This demo shows how map-track-pos saves and restores both angles.</span>
             </div>
             <label><input type="checkbox" id="show-hash" name="showHash" checked>Show #hash</label>
-            <label class="filter-toggle"><input type="checkbox" id="include-filters">Include filters</label>
             <label><input type="radio" name="format" value="center" checked>Center + zoom</label>
             <label><input type="radio" name="format" value="bounds">Bounds</label>
         </form>
@@ -93,15 +92,17 @@
         <span id="hint">Pan or zoom, then switch tabs to compare the same location.</span>
         <span>Leaflet zoom 12 = MapLibre &amp; Mapbox zoom 11</span>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@{{formSaverVersion}}/dist/form-saver.min.js"></script>
-    <script>{{initial}}</script>
     <article>
         <div>
             <h2>Share a map view with a link</h2>
             <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS to compare the same location.</p>
             <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
             <p>On either Leaflet tab, choose <strong>Enable rotation</strong> and drag the compass horizontally to rotate or vertically to tilt. <a href="https://github.com/Raruto/leaflet-rotate" target="_blank" class="outlink">leaflet-rotate</a> provides these controls. Switch tabs to see how map-track-pos preserves the view.</p>
-            <p><a href="https://www.npmjs.com/package/form-saver-vanilla">FormSaver Vanilla Full</a> remembers your toolbar settings in <code>localStorage</code>. Select <strong>Include filters</strong> to share the map engine, rotation and view format after the coordinates. Uncheck <strong>Show #hash</strong> to keep coordinates out of the URL. Open a shared link to override the saved view. <a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
+            <p class="filter-sharing">
+                <span id="filter-help"><a href="https://www.npmjs.com/package/form-saver-vanilla">FormSaver</a> remembers your toolbar settings in this browser. With <strong>Show #hash</strong> on, check this box to add the map engine, rotation setting and view format after the coordinates in your link.</span>
+                <label class="filter-toggle"><input type="checkbox" id="include-filters" form="map-settings" aria-describedby="filter-help">Include filters to #hash</label>
+            </p>
+            <p><a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
         </div>
         <div>
             <h2 id="cities-title">🔖 Try a city in Bounds mode</h2>
@@ -120,6 +121,8 @@
             <p>Track and restore map position using the URL hash and <code>localStorage</code>. Supports Leaflet, MapLibre GL JS and Mapbox GL JS.</p>
         </div>
     </article>
+    <script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@{{formSaverVersion}}/dist/form-saver.min.js"></script>
+    <script>{{initial}}</script>
 </main>
 </body>
 </html>

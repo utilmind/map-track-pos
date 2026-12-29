@@ -78,10 +78,10 @@ section { border-radius: 16px; overflow: hidden; background: white; box-shadow: 
 .readout label { display: block; color: #00745e; font: bold 11px system-ui; letter-spacing: .12em; text-transform: uppercase }
 #hash { display: block; padding-top: 4px; font: 15px/1.6 monospace; overflow-wrap: anywhere; user-select: all }
 .modes { margin-left: auto; display: flex; gap: 16px; padding-right: 14px; border-right: 1px solid #c7d6d3 }
-.modes label:has(input:disabled) { opacity: .55; cursor: default }
+.modes label:has(input:disabled), .filter-toggle:has(input:disabled) { opacity: .55; cursor: default }
 .modes label { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 600 14px system-ui }
 .modes input { margin: 0; accent-color: #00765f; width: 16px; height: 16px }
-.modes .rotation, .modes .filter-toggle { border-right: 1px solid #c7d6d3; padding-right: 16px }
+.modes .rotation, .modes label:has(#show-hash) { border-right: 1px solid #c7d6d3; padding-right: 16px }
 .rotation:not([hidden]) { display: flex; align-items: center; gap: 5px; position: relative }
 .rotation button {
     padding: 0;
@@ -135,7 +135,7 @@ footer { color: #506467; font-size: 13px; margin-top: 16px; flex-wrap: wrap }
     header a { padding: 9px 11px; gap: 6px }
     .modes { display: grid; grid-template-columns: auto auto; order: 0; flex: 1; width: auto; margin: 0; gap: 0 10px; justify-content: space-between }
     .modes label { font-size: clamp(12px, 3.5vw, 14px); gap: 4px }
-    .modes .filter-toggle { padding-right: 0; border: 0 }
+    .modes label:has(#show-hash) { padding-right: 0; border: 0 }
     .modes .rotation { padding-right: 6px }
     #reset { font-size: 20px; padding: 2px 5px; border-left: 1px solid #c7d6d3; border-radius: 0 }
     #reset span { display: none }
@@ -167,6 +167,21 @@ article h2 { margin: 0; font-size: 20px; letter-spacing: -.025em }
 article p { max-width: 78ch; margin: 10px 0; font-size: 15px; color: #40585b }
 article a { color: #006955; font-weight: 600; text-underline-offset: 3px }
 article a:hover { color: #003d33 }
+.filter-sharing { display: flex; align-items: center; gap: 18px; border-top: 1px solid #d7e1df; padding-top: 12px }
+.filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    white-space: nowrap;
+    font-weight: 600;
+    color: #006955;
+    cursor: pointer;
+}
+.filter-toggle input { margin: 0; width: 21px; height: 21px; accent-color: #00765f }
+@media (max-width: 620px) {
+    .filter-sharing { flex-direction: column; align-items: flex-start; gap: 4px }
+}
 .cities { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8px; margin: 6px 0 16px; font-size: 14px }
 .cities a { padding: 4px 0; width: fit-content }
 @media (max-width: 900px) {
