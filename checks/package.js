@@ -130,7 +130,7 @@ test('the demo selects the saved tab and shared view before map scripts run', ()
         })
         const { document, localStorage } = window
         localStorage.setItem('map-track-pos.demo.settings', JSON.stringify({
-            values: { engine: 'maplibre', showHash: false, format: 'bounds' }, meta: { savedAt: 1 }
+            values: { engine: 'maplibre', 'show-hash': false, format: 'bounds' }, meta: { savedAt: 1 }
         }))
         localStorage.setItem('map-track-pos.demo.pos', '50,30x49,29|123')
         window.eval(plugin)

@@ -73,7 +73,7 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         assert.equal(saved.values.engine, 'leaflet')
         assert.equal(saved.values.format, 'bounds')
         assert.equal(saved.values.rotate, true)
-        assert.equal(saved.values.showHash, false)
+        assert.equal(saved.values['show-hash'], false)
         assert.ok(saved.meta.savedAt)
         await page.evaluate(() => maps.get('leaflet').panBy([40, 20], { animate: false }))
         assert.deepEqual(await settings(), saved)
@@ -105,12 +105,12 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         assert.equal(await toggle.isChecked(), false)
         await toggle.check()
         const shared = () => new URL(page.url()).hash
-        const center = '#50,30,9z&engine=leaflet&rotate=1&showHash=1&format=center' + suffix
+        const center = '#50,30,9z&engine=leaflet&rotate=1&show-hash=1&format=center' + suffix
         assert.equal(shared(), center)
         assert.equal(new URL(page.url()).search, '')
         assert.equal(await page.locator('#hash').textContent(), center)
         await page.check('[value=bounds]')
-        assert.equal(shared(), '#' + await stored(page) + '&engine=leaflet&rotate=1&showHash=1&format=bounds' + suffix)
+        assert.equal(shared(), '#' + await stored(page) + '&engine=leaflet&rotate=1&show-hash=1&format=bounds' + suffix)
         await page.evaluate(() => maps.get('leaflet').panBy([40, 20], { animate: false }))
         const link = page.url()
         const other = await open(t)
@@ -147,6 +147,10 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         await page.goto(base + '#44,22,9z&filter=1')
         await ready(page, 'leaflet2')
         assert.equal(await stored(page), '44,22,9z')
+        assert.equal(new URL(page.url()).hash, '#44,22,9z&filter=1')
+        await page.uncheck('#show-hash')
+        assert.equal(new URL(page.url()).hash, '')
+        await page.check('#show-hash')
         assert.equal(new URL(page.url()).hash, '#44,22,9z&filter=1')
     })
 

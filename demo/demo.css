@@ -163,11 +163,32 @@ article {
     border-top: 1px solid #d7e1df;
     padding-top: 22px;
 }
-article h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.025em }
-article p { max-width: 78ch; margin: 10px 0; font-size: 0.9375rem; color: #40585b }
-article a { color: #006955; font-weight: 600; text-underline-offset: 3px }
-article a:hover { color: #003d33 }
-.filter-sharing { display: flex; align-items: center; gap: 18px; border-top: 1px solid #d7e1df; padding-top: 12px }
+article h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -.025em;
+}
+article p {
+    max-width: 78ch;
+    margin: 10px 0;
+    font-size: 0.9375rem;
+    color: #40585b;
+}
+article a {
+    color: #006955;
+    font-weight: 600;
+    text-underline-offset: 3px;
+}
+article a:hover {
+    color: #003d33;
+}
+.filter-sharing {
+    display: flex;
+    align-items: start;
+    gap: 18px;
+    border-top: 1px solid #d7e1df;
+    padding-top: 12px;
+}
 .filter-toggle {
     display: flex;
     align-items: center;
@@ -196,6 +217,12 @@ article a:hover { color: #003d33 }
     .cities a { padding: 8px 0 }
 }
 
+.fw-light {
+    font-weight: 400;
+}
+.fw-semibold {
+    font-weight: 500;
+}
 
 /* links */
 a.outlink { /* play with outlink at https://jsfiddle.net/utilmind/5y6t2vaL/ */

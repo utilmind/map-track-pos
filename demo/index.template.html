@@ -68,7 +68,7 @@
                 <span id="rotate-tip" role="tooltip">The <a href="https://github.com/Raruto/leaflet-rotate/" target="_blank" class="outlink">leaflet-rotate</a> plugin adds rotation and tilt to Leaflet.
                     This demo shows how map-track-pos saves and restores both angles.</span>
             </div>
-            <label><input type="checkbox" id="show-hash" name="showHash" checked>Show #hash</label>
+            <label><input type="checkbox" id="show-hash" name="show-hash" checked>Show #hash</label>
             <label><input type="radio" name="format" value="center" checked>Center + zoom</label>
             <label><input type="radio" name="format" value="bounds">Bounds</label>
         </form>
@@ -98,11 +98,18 @@
             <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS to compare the same location.</p>
             <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
             <p>On either Leaflet tab, choose <strong>Enable rotation</strong> and drag the compass horizontally to rotate or vertically to tilt. <a href="https://github.com/Raruto/leaflet-rotate" target="_blank" class="outlink">leaflet-rotate</a> provides these controls. Switch tabs to see how map-track-pos preserves the view.</p>
+
+            <p><a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
+
             <p class="filter-sharing">
-                <span id="filter-help"><a href="https://www.npmjs.com/package/form-saver-vanilla">FormSaver</a> remembers your toolbar settings in this browser. With <strong>Show #hash</strong> on, check this box to add the map engine, rotation setting and view format after the coordinates in your link.</span>
+                <span id="filter-help"><a href="https://github.com/utilmind/form-saver" class="outlink fw-semibold">FormSaver</a> <small>(<a href="https://www.npmjs.com/package/form-saver-vanilla" class="outlink fw-light">npm</a>)</small>
+                is another TypeScript React / jQuery / Vanilla JS library
+                that remembers all settings on this page, both in localStorage and #hash-part of the URL.<br />
+                With <strong>Show #hash</strong> checkbox on, check the <strong>Include filters to #hash</strong> to add the page settings
+                (map engine, rotation and view format) after the coordinates in your link.</span>
+
                 <label class="filter-toggle"><input type="checkbox" id="include-filters" form="map-settings" aria-describedby="filter-help">Include filters to #hash</label>
             </p>
-            <p><a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
         </div>
         <div>
             <h2 id="cities-title">🔖 Try a city in Bounds mode</h2>

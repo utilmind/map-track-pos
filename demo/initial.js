@@ -3,7 +3,8 @@ window.demoState = (() => {
     const tabs = [...document.querySelectorAll('[role=tab]')]
     const stage = document.querySelector('.stage')
     const settingsForm = document.querySelector('.modes')
-    const { showHash, rotate, format } = settingsForm.elements
+    const showHash = document.getElementById('show-hash')
+    const { rotate, format } = settingsForm.elements
     const prefix = 'map-track-pos.demo.'
     const key = prefix + 'pos'
     const params = new URL(location.href).searchParams
@@ -77,6 +78,6 @@ window.demoState = (() => {
     document.querySelector('main').classList.add('ready')
     return {
         tabs, stage, settingsForm, settings, key, engine, savedEngine,
-        hash, hashSuffix, includeFilters, position, centerZoom, select, updateFormat
+        hash, hashSuffix, showHash, includeFilters, position, centerZoom, select, updateFormat
     }
 })()

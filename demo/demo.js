@@ -2,7 +2,7 @@
 
 const {
     tabs, stage, settingsForm, settings, key, engine: initialEngine, savedEngine,
-    hash, hashSuffix, includeFilters, position, centerZoom, select, updateFormat
+    hash, hashSuffix, showHash, includeFilters, position, centerZoom, select, updateFormat
 } = window.demoState
 const hashField = document.querySelector('#hash')
 const copy = document.querySelector('#copy')
@@ -20,7 +20,7 @@ let active
 let sharedBounds
 let fittedView
 let view = home
-const { showHash, rotate, format } = settingsForm.elements
+const { rotate, format } = settingsForm.elements
 let isCenterZoom = centerZoom
 
 const rotation = rotate.closest('.rotation')
