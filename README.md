@@ -22,7 +22,7 @@ Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1
 
 [Try a rotated view of Kyiv](https://map-track-pos.utilmind.com/?engine=leaflet2&rotate=1#50.45,30.52,12z,45b,25p). Drag the compass horizontally to rotate or vertically to tilt, then switch tabs to compare the same view across all four engines. **Enable rotation** applies to both Leaflet tabs and loads [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) and the [adapter](#leaflet-rotation) on demand.
 
-[FormSaver Vanilla Full](https://github.com/utilmind/form-saver/tree/6d9772e819fbea100963cf50da8630b3c7c1dc8c/vanilla) remembers toolbar settings in `map-track-pos.demo.settings`. Turn on **Include filters** to append the toolbar values after the map position, for example `#50,30,9z&engine=leaflet&rotate=1&showHash=1&format=center`. This option is off by default. Opening a link with toolbar parameters turns it on for that link. Only the demo loads FormSaver.
+[FormSaver Vanilla Full](https://www.npmjs.com/package/form-saver-vanilla) remembers toolbar settings in `map-track-pos.demo.settings`. Turn on **Include filters** to append the toolbar values after the map position, for example `#50,30,9z&engine=leaflet&rotate=1&showHash=1&format=center`. This option is off by default. Opening a link with toolbar parameters turns it on for that link. Only the demo loads FormSaver.
 
 All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 

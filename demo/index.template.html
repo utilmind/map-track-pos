@@ -93,7 +93,7 @@
         <span id="hint">Pan or zoom, then switch tabs to compare the same location.</span>
         <span>Leaflet zoom 12 = MapLibre &amp; Mapbox zoom 11</span>
     </footer>
-    <script src="{{formSaverPath}}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@{{formSaverVersion}}/dist/form-saver.min.js"></script>
     <script>{{initial}}</script>
     <article>
         <div>
@@ -101,7 +101,7 @@
             <p>Pan or zoom the map, then choose <strong>Copy link</strong>. The part of the URL after <code>#</code> records your view. Switch between Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS to compare the same location.</p>
             <p><strong>Center + zoom</strong> keeps the same scale. <strong>Bounds</strong> saves two opposite corners so the whole area fits when someone opens the link on a smaller screen.</p>
             <p>On either Leaflet tab, choose <strong>Enable rotation</strong> and drag the compass horizontally to rotate or vertically to tilt. <a href="https://github.com/Raruto/leaflet-rotate" target="_blank" class="outlink">leaflet-rotate</a> provides these controls. Switch tabs to see how map-track-pos preserves the view.</p>
-            <p><a href="https://github.com/utilmind/form-saver/tree/6d9772e819fbea100963cf50da8630b3c7c1dc8c/vanilla">FormSaver Vanilla Full</a> remembers your toolbar settings in <code>localStorage</code>. Select <strong>Include filters</strong> to share the map engine, rotation and view format after the coordinates. Uncheck <strong>Show #hash</strong> to keep coordinates out of the URL. Open a shared link to override the saved view. <a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
+            <p><a href="https://www.npmjs.com/package/form-saver-vanilla">FormSaver Vanilla Full</a> remembers your toolbar settings in <code>localStorage</code>. Select <strong>Include filters</strong> to share the map engine, rotation and view format after the coordinates. Uncheck <strong>Show #hash</strong> to keep coordinates out of the URL. Open a shared link to override the saved view. <a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
         </div>
         <div>
             <h2 id="cities-title">🔖 Try a city in Bounds mode</h2>

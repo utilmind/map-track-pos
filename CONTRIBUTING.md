@@ -38,7 +38,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - [Local demo](http://127.0.0.1:8000/demo/) loads the current build from `../dist/map-track-pos.js`. Use this page to test plugin changes.
 - [Hosted demo preview](http://127.0.0.1:8000/dist/demo/) loads the version in `package.json` from jsDelivr. If the CDN script fails or lacks `createGLHelpers`, the page loads the adjacent `map-track-pos.js`. A published version can mask local changes here.
 
-The demo uses FormSaver Vanilla Full. Until its npm release, `npm ci` installs a pinned FormSaver source archive from GitHub. The build bundles its browser entry into `dist/demo/form-saver.js` with esbuild. Both pages use that local file. FormSaver is a development dependency and is excluded from the map-track-pos package.
+Both demo pages load FormSaver Vanilla Full from jsDelivr. The build uses the exact version of `form-saver-vanilla` in `devDependencies`. Offline tests use the same browser script from npm. The library is excluded from the map-track-pos package.
 
 The demo requests each engine’s JavaScript and CSS together on first use. In the browser’s Network panel, check that opening a direct link loads only the requested engine and revisiting a tab reuses its assets. MapLibre GL JS and Mapbox GL JS share an OpenStreetMap raster style and require WebGL. No access token is needed. The build pins the MapLibre stylesheet and module to the version tested in this checkout.
 

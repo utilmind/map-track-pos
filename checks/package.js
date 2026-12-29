@@ -84,7 +84,7 @@ test('both demo builds pair the four tabs with their panels and load the tested 
         const scripts = [...document.querySelectorAll('script[src]:not([defer])')]
         assert.equal(scripts.length, 1)
         const saver = new URL(scripts[0].src, new URL(path, root))
-        assert.equal(saver.pathname, new URL('demo/form-saver.js', root).pathname)
+        assert.equal(saver.href, 'https://cdn.jsdelivr.net/npm/form-saver-vanilla@' + devDependencies['form-saver-vanilla'] + '/dist/form-saver.min.js')
         for (const tab of tabs) {
             assert.match(tab.dataset.src, /^https:\/\/.+\/dist\/.+\.m?js$/)
         }
@@ -117,7 +117,7 @@ test('only the official demo domain loads Google Tag Manager', () => {
 
 test('the demo selects the saved tab and shared view before map scripts run', () => {
     const html = readFileSync(new URL('demo/index.html', root), 'utf8')
-    const plugin = readFileSync(new URL('demo/form-saver.js', root), 'utf8')
+    const plugin = readFileSync(new URL('../node_modules/form-saver-vanilla/dist/form-saver.min.js', root), 'utf8')
     for (const [suffix, engine, showHash, format] of [
         ['', 'maplibre', false, 'bounds'],
         ['?engine=leaflet', 'leaflet', false, 'bounds'],

@@ -13,8 +13,8 @@ async function serve(route) {
         return route.fulfill({ path: pathname === '/demo/' ? 'demo/index.html' : pathname.slice(1) })
     }
     const file = pathname.split('/').pop()
-    if (file === 'form-saver.js') {
-        return route.fulfill({ path: 'dist/demo/form-saver.js' })
+    if (file === 'form-saver.min.js') {
+        return route.fulfill({ path: 'node_modules/form-saver-vanilla/dist/form-saver.min.js' })
     }
     if (file === 'leaflet-rotate.js') {
         return route.fulfill({ path: 'node_modules/leaflet-rotate/dist/leaflet-rotate.js' })
@@ -142,7 +142,7 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
 
     await t.test('the map still opens when FormSaver is unavailable', async t => {
         const page = await open(t)
-        await page.route('**/form-saver.js*', route => route.abort())
+        await page.route('**/form-saver.min.js*', route => route.abort())
         await page.goto(base + '#44,22,9z&filter=1')
         await ready(page, 'leaflet2')
         assert.equal(await stored(page), '44,22,9z')

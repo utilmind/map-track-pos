@@ -103,7 +103,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "form-saver-workspace": "https://codeload.github.com/utilmind/form-saver/tar.gz/6d9772e819fbea100963cf50da8630b3c7c1dc8c",
+    "form-saver-vanilla": "0.1.0",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
     "leaflet": "2.0.0-beta.6",
