@@ -13,9 +13,8 @@ async function serve(route) {
         return route.fulfill({ path: pathname === '/demo/' ? 'demo/index.html' : pathname.slice(1) })
     }
     const file = pathname.split('/').pop()
-    if (file === 'jquery.slim.min.js' || file === 'form-saver.js') {
-        const path = file === 'form-saver.js' ? 'form-saver-jquery/' : 'jquery/dist/'
-        return route.fulfill({ path: 'node_modules/' + path + file })
+    if (file === 'form-saver.js') {
+        return route.fulfill({ path: 'dist/demo/form-saver.js' })
     }
     if (file === 'leaflet-rotate.js') {
         return route.fulfill({ path: 'node_modules/leaflet-rotate/dist/leaflet-rotate.js' })
@@ -71,11 +70,11 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         assert.match(page.url(), /&filter=1$/)
         await page.uncheck('#show-hash')
         const saved = await settings()
-        assert.equal(saved.engine, 'leaflet')
-        assert.equal(saved.format, 'bounds')
-        assert.equal(saved.rotate, 1)
-        assert.equal(saved.showHash, 0)
-        assert.ok(saved._fs_ts)
+        assert.equal(saved.values.engine, 'leaflet')
+        assert.equal(saved.values.format, 'bounds')
+        assert.equal(saved.values.rotate, true)
+        assert.equal(saved.values.showHash, false)
+        assert.ok(saved.meta.savedAt)
         await page.evaluate(() => maps.get('leaflet').panBy([40, 20], { animate: false }))
         assert.deepEqual(await settings(), saved)
 
@@ -93,12 +92,57 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         assert.ok(await page.isChecked('[value=center]'))
         assert.equal(new URL(page.url()).hash, '#44,22,9z&filter=1')
         await page.getByRole('link', { name: 'Kyiv' }).click()
-        assert.equal((await settings()).format, 'bounds')
+        assert.equal((await settings()).values.format, 'bounds')
+    })
+
+    await t.test('filter sharing is opt-in and preserves the view and unrelated parameters', async t => {
+        const page = await open(t)
+        const suffix = '&filter=a%2Cb&tag=1&tag=2'
+        await page.goto(base + '?engine=leaflet&rotate=1#50,30,9z' + suffix)
+        await ready(page, 'leaflet')
+        const toggle = page.locator('#include-filters')
+        assert.equal(await toggle.isChecked(), false)
+        await toggle.check()
+        const shared = () => new URL(page.url()).hash
+        const center = '#50,30,9z&engine=leaflet&rotate=1&showHash=1&format=center' + suffix
+        assert.equal(shared(), center)
+        assert.equal(new URL(page.url()).search, '')
+        assert.equal(await page.locator('#hash').textContent(), center)
+        await page.check('[value=bounds]')
+        assert.equal(shared(), '#' + await stored(page) + '&engine=leaflet&rotate=1&showHash=1&format=bounds' + suffix)
+        await page.evaluate(() => maps.get('leaflet').panBy([40, 20], { animate: false }))
+        const link = page.url()
+        const other = await open(t)
+        await other.goto(link)
+        await ready(other, 'leaflet')
+        assert.ok(await other.isChecked('#include-filters'))
+        assert.ok(await other.isChecked('#rotate'))
+        assert.ok(await other.isChecked('[value=bounds]'))
+        assert.equal(other.url(), link)
+        await other.uncheck('#rotate')
+        await ready(other, 'leaflet')
+        assert.ok(new URL(other.url()).hash.includes('&rotate=0&'))
+        await other.click('#leaflet2')
+        await ready(other, 'leaflet2')
+        assert.ok(new URL(other.url()).hash.includes('&engine=leaflet2&rotate=0&'))
+        assert.ok(other.url().endsWith(suffix))
+
+        await page.uncheck('#show-hash')
+        assert.equal(shared(), '')
+        assert.ok(await toggle.isDisabled())
+        await page.check('#show-hash')
+        assert.equal(page.url(), link)
+        await toggle.uncheck()
+        assert.equal(shared(), '#' + await stored(page) + suffix)
+        assert.equal(new URL(page.url()).search, '?engine=leaflet&rotate=1')
+        await page.reload()
+        await ready(page, 'leaflet')
+        assert.equal(await toggle.isChecked(), false)
     })
 
     await t.test('the map still opens when FormSaver is unavailable', async t => {
         const page = await open(t)
-        await page.route('**/form-saver.js', route => route.abort())
+        await page.route('**/form-saver.js*', route => route.abort())
         await page.goto(base + '#44,22,9z&filter=1')
         await ready(page, 'leaflet2')
         assert.equal(await stored(page), '44,22,9z')

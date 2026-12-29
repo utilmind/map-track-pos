@@ -71,8 +71,6 @@ delete manifest.private
 delete manifest.scripts
 const maplibreVersion = manifest.devDependencies['maplibre-gl']
 const rotateVersion = manifest.devDependencies['leaflet-rotate']
-const jqueryVersion = manifest.devDependencies.jquery
-const formSaverVersion = manifest.devDependencies['form-saver-jquery']
 delete manifest.devDependencies
 manifest.files = [
     'map-track-pos.js',
@@ -90,6 +88,17 @@ for (const file of ['LICENSE', 'README.md', 'CHANGELOG.md']) {
 }
 await writeFile('dist/package.json', JSON.stringify(manifest, null, 2) + '\n')
 
+// Build the pinned Vanilla Full entry locally until the npm package is available.
+await build({
+    entryPoints: ['node_modules/form-saver-workspace/vanilla/src/full-browser.ts'],
+    bundle: true,
+    format: 'iife',
+    globalName: 'FormSaver',
+    target: 'es2020',
+    minify: true,
+    outfile: 'dist/demo/form-saver.js'
+})
+
 // Keep the local demo URL and provide a flat directory for static hosting.
 const template = await readFile('demo/index.template.html', 'utf8')
 const initial = await readFile('demo/initial.js', 'utf8')
@@ -99,6 +108,7 @@ async function assetHash(file) {
     return createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10)
 }
 
+const formSaverHash = await assetHash('dist/demo/form-saver.js')
 const demoHash = await assetHash('demo/demo.js')
 const cssHash = await assetHash('demo/demo.css')
 const adapterHash = await assetHash('dist/leaflet-rotate.js')
@@ -111,8 +121,7 @@ function demoPage(hosted = false) {
         .replaceAll('{{version}}', version)
         .replace('{{maplibreVersion}}', maplibreVersion)
         .replace('{{rotateVersion}}', rotateVersion)
-        .replace('{{jqueryVersion}}', jqueryVersion)
-        .replace('{{formSaverVersion}}', formSaverVersion)
+        .replace('{{formSaverPath}}', (hosted ? './' : '../dist/demo/') + 'form-saver.js?h=' + formSaverHash)
         .replace('{{adapterPath}}', (hosted ? './' : '../dist/') + 'leaflet-rotate.js?v=' + version + '&amp;h=' + adapterHash)
         .replace('{{demoHash}}', demoHash)
         .replace('{{cssHash}}', cssHash)

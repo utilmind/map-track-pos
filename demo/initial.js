@@ -7,14 +7,28 @@ window.demoState = (() => {
     const prefix = 'map-track-pos.demo.'
     const key = prefix + 'pos'
     const params = new URL(location.href).searchParams
-    const hash = location.hash.split('&', 1)[0]
-
-    // The map owns the URL. FormSaver only manages the toolbar.
-    const settings = window.jQuery?.(settingsForm).initFormSaver?.({
-        storageKey: prefix + 'settings', noUseHash: true, debounceMs: 0
+    const [hash, ...parts] = location.hash.split('&')
+    const includeFilters = document.querySelector('#include-filters')
+    const fields = new Set([...settingsForm.elements].map(field => field.name).filter(Boolean))
+    const filters = new URLSearchParams()
+    let hashSuffix = ''
+    // Keep unrelated parameters byte-for-byte, even if the hash is temporarily hidden.
+    for (const part of parts) {
+        const pair = new URLSearchParams(part)
+        const name = pair.keys().next().value
+        if (window.FormSaver && fields.has(name)) {
+            filters.set(name, pair.get(name))
+        } else {
+            hashSuffix += '&' + part
+        }
+    }
+    // Sharing is opt-in per link. The unnamed checkbox stays out of the local draft.
+    includeFilters.checked = filters.size > 0
+    const settings = window.FormSaver?.init(settingsForm, {
+        storageKey: prefix + 'settings', debounceMs: 0
     })
     const savedEngine = settingsForm.elements.engine.value
-    const requested = params.get('engine') || savedEngine
+    const requested = filters.get('engine') || params.get('engine') || savedEngine
     const engine = tabs.find(tab => tab.id === requested)?.id || 'leaflet2'
     let stored
     try {
@@ -23,10 +37,10 @@ window.demoState = (() => {
         // Shared links also work when storage is blocked.
     }
     const position = hash || stored?.split('|')[0] || ''
-    if (params.has('rotate')) {
-        rotate.checked = params.get('rotate') === '1'
+    if (filters.has('rotate') || params.has('rotate')) {
+        rotate.checked = (filters.get('rotate') ?? params.get('rotate')) === '1'
     }
-    if (hash) {
+    if (hash || includeFilters.checked) {
         showHash.checked = true
     }
 
@@ -44,6 +58,7 @@ window.demoState = (() => {
     function updateFormat(center) {
         stage.classList.toggle('bounds', !center)
         format.value = center ? 'center' : 'bounds'
+        includeFilters.disabled = !showHash.checked || !settings
         document.querySelector('#copy').hidden = !showHash.checked
         document.querySelector('label[for=hash]').textContent = showHash.checked ? 'URL hash' : 'localStorage · ' + key
         document.querySelector('#hint').textContent = !showHash.checked
@@ -53,12 +68,15 @@ window.demoState = (() => {
                 : 'Open the link on a different screen to fit the saved area.'
     }
 
-    const centerZoom = position ? !position.includes('x') : format.value === 'center'
+    // A saved view or a shared coordinate prefix determines its own format.
+    const centerZoom = position
+        ? !position.includes('x')
+        : (filters.get('format') || format.value) === 'center'
     select(engine)
     updateFormat(centerZoom)
     document.querySelector('main').classList.add('ready')
     return {
         tabs, stage, settingsForm, settings, key, engine, savedEngine,
-        hash, position, centerZoom, select, updateFormat
+        hash, hashSuffix, includeFilters, position, centerZoom, select, updateFormat
     }
 })()

@@ -2,7 +2,7 @@
 
 const {
     tabs, stage, settingsForm, settings, key, engine: initialEngine, savedEngine,
-    hash, position, centerZoom, select, updateFormat
+    hash, hashSuffix, includeFilters, position, centerZoom, select, updateFormat
 } = window.demoState
 const hashField = document.querySelector('#hash')
 const copy = document.querySelector('#copy')
@@ -10,7 +10,6 @@ const copy = document.querySelector('#copy')
 const restoreKey = hash ? false : key
 const sourceEngine = hash ? initialEngine : savedEngine
 const fromGL = sourceEngine === 'maplibre' || sourceEngine === 'mapbox'
-let hashSuffix = ''
 const errorBox = document.querySelector('#error')
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -68,14 +67,17 @@ function publish() {
         return
     }
     const url = new URL(location.href)
-    url.searchParams.set('engine', active)
-    if (rotate.checked) {
+    const share = showHash.checked && includeFilters.checked && settings
+    // Keep old query links working, but avoid two sources for the same setting.
+    if (share) {
+        url.searchParams.delete('engine')
+    } else {
+        url.searchParams.set('engine', active)
+    }
+    if (!share && rotate.checked) {
         url.searchParams.set('rotate', '1')
     } else {
         url.searchParams.delete('rotate')
-    }
-    if (url.hash) {
-        hashSuffix = url.hash.match(/&.*/)?.[0] || ''
     }
     let value = isCenterZoom ? undefined : sharedBounds
     if (value && active.startsWith('leaflet') && !rotate.checked) {
@@ -94,7 +96,13 @@ function publish() {
     }
 
     // Use the same viewport for storage and the URL, excluding unrelated hash fields.
-    url.hash = showHash.checked ? value + hashSuffix : ''
+    url.hash = showHash.checked ? value : ''
+    if (share) {
+        url.href = window.FormSaver.createFormUrl(url, settings.getValues(), { keepPrefix: true })
+    }
+    if (showHash.checked) {
+        url.hash += hashSuffix
+    }
     hashField.value = showHash.checked ? url.hash : value
     try {
         localStorage.setItem(key, value + '|' + Date.now())
