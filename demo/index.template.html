@@ -102,11 +102,19 @@
             <p><a href="https://github.com/utilmind/map-track-pos#quick-start" target="_blank" class="outlink">Add map-track-pos to your map</a></p>
 
             <p class="filter-sharing">
-                <span id="filter-help"><a href="https://github.com/utilmind/form-saver" class="outlink fw-semibold">FormSaver</a> <small>(<a href="https://www.npmjs.com/package/form-saver-vanilla" class="outlink fw-light">npm</a>)</small>
-                is another TypeScript React / jQuery / Vanilla JS library
-                that remembers all settings on this page, both in localStorage and #hash-part of the URL.<br />
-                With <strong>Show #hash</strong> checkbox on, check the <strong>Include filters to #hash</strong> to add the page settings
-                (map engine, rotation and view format) after the coordinates in your link.</span>
+                <span>
+                    <a href="https://github.com/utilmind/form-saver" target="_blank" class="outlink fw-semibold">FormSaver</a>
+                    saves and restores form values using <code>localStorage</code> or the URL hash.
+                    In this demo, it remembers your toolbar settings in this browser.
+                    <span id="filter-help">With <strong>Show #hash</strong> on, check this box to share the map engine,
+                    rotation setting and view format along with the coordinates.</span>
+                    <br />
+                    <small>FormSaver on npm:
+                        <a href="https://www.npmjs.com/package/form-saver-react" target="_blank" class="outlink fw-light">React</a> ·
+                        <a href="https://www.npmjs.com/package/form-saver-jquery" target="_blank" class="outlink fw-light">jQuery</a> ·
+                        <a href="https://www.npmjs.com/package/form-saver-vanilla" target="_blank" class="outlink fw-light">Vanilla&nbsp;JS</a>
+                    </small>
+                </span>
 
                 <label class="filter-toggle"><input type="checkbox" id="include-filters" form="map-settings" aria-describedby="filter-help">Include filters to #hash</label>
             </p>
