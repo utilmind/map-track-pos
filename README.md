@@ -22,7 +22,7 @@ Try [Leaflet 2](https://map-track-pos.utilmind.com/?engine=leaflet2), [Leaflet 1
 
 [Try a rotated view of Kyiv](https://map-track-pos.utilmind.com/?engine=leaflet2&rotate=1#50.45,30.52,12z,45b,25p). Drag the compass horizontally to rotate or vertically to tilt, then switch tabs to compare the same view across all four engines. **Enable rotation** applies to both Leaflet tabs and loads [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) and the [adapter](#leaflet-rotation) on demand.
 
-[FormSaver Vanilla Full](https://www.npmjs.com/package/form-saver-vanilla) remembers toolbar settings in `map-track-pos.demo.settings`. Turn on **Include filters to #hash** to append the toolbar values after the map position, for example `#50,30,9z&engine=leaflet&rotate=1&show-hash=1&format=center`. This option is off by default. Opening a link with toolbar parameters turns it on for that link. Only the demo loads FormSaver.
+The demo remembers your toolbar settings in this browser. To share them along with the map view, turn on **Include filters to #hash** before choosing **Copy link**.
 
 All four tabs share one saved view (`map-track-pos.demo.pos`). Uncheck **Show #hash** to hide coordinates from the URL. The active map still saves its position. Reopen the demo without a hash to restore it, or open a shared link to override it.
 
@@ -283,7 +283,13 @@ Before  #50.4501,30.5234,12z&category=cafes&open=now
 After   #50.4501,30.5234,13z&category=cafes&open=now
 ```
 
-[FormSaver](https://github.com/utilmind/form-saver/) is a companion library that saves and restores form field values, such as map search filters, using `localStorage` or the URL hash. It can preserve the first hash segment containing map coordinates while updating the remaining parameters. Together, the two libraries let users share a single link that restores both the map view and the search filters. Other applications can follow the same convention.
+### Sharing map filters with FormSaver
+
+[FormSaver](https://github.com/utilmind/form-saver) is a companion library that saves form values in `localStorage` and restores them when you return to the page. It can also read and write form values in the URL hash so you can share a prefilled form with a link.
+
+In the example above, FormSaver can update `category` and `open` while preserving the map coordinates. Opening the link restores both the map view and the selected filters. The [live demo](#live-demo) uses FormSaver for its toolbar, but map-track-pos works without it.
+
+All three FormSaver packages share a TypeScript core and are available separately on npm for [React](https://www.npmjs.com/package/form-saver-react), [jQuery](https://www.npmjs.com/package/form-saver-jquery) and [Vanilla JS](https://www.npmjs.com/package/form-saver-vanilla).
 
 ## Storage and restoration
 
