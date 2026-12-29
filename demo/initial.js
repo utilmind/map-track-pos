@@ -2,37 +2,48 @@
 window.demoState = (() => {
     const tabs = [...document.querySelectorAll('[role=tab]')]
     const stage = document.querySelector('.stage')
-    const showHash = document.querySelector('#show-hash')
-    const rotate = document.querySelector('#rotate')
+    const settingsForm = document.querySelector('.modes')
+    const showHash = document.getElementById('show-hash')
+    const { rotate, format } = settingsForm.elements
     const prefix = 'map-track-pos.demo.'
     const key = prefix + 'pos'
     const params = new URL(location.href).searchParams
-    const requested = params.get('engine')
-    const hash = location.hash.split('&', 1)[0]
-    let savedEngine, stored, preference
-
-    try {
-        savedEngine = localStorage.getItem(prefix + 'engine')
-        preference = localStorage.getItem(prefix + 'showHash')
-        rotate.checked = localStorage.getItem(prefix + 'rotate') === 'true'
-        stored = localStorage.getItem(key)
-        // Older demos remembered the engine only in storage-only mode.
-        if (!stored && savedEngine && tabs.some(tab => tab.id === savedEngine)) {
-            stored = localStorage.getItem(prefix + savedEngine)
-            if (stored) {
-                localStorage.setItem(key, stored)
-            }
+    const [hash, ...parts] = location.hash.split('&')
+    const includeFilters = document.querySelector('#include-filters')
+    const fields = new Set([...settingsForm.elements].map(field => field.name).filter(Boolean))
+    const filters = new URLSearchParams()
+    let hashSuffix = ''
+    // Keep unrelated parameters byte-for-byte, even if the hash is temporarily hidden.
+    for (const part of parts) {
+        const pair = new URLSearchParams(part)
+        const name = pair.keys().next().value
+        if (window.FormSaver && fields.has(name)) {
+            filters.set(name, pair.get(name))
+        } else {
+            hashSuffix += '&' + part
         }
+    }
+    // Sharing is opt-in per link. The unnamed checkbox stays out of the local draft.
+    includeFilters.checked = filters.size > 0
+    const settings = window.FormSaver?.init(settingsForm, {
+        storageKey: prefix + 'settings', debounceMs: 0
+    })
+    const savedEngine = settingsForm.elements.engine.value
+    const requested = filters.get('engine') || params.get('engine') || savedEngine
+    const engine = tabs.find(tab => tab.id === requested)?.id || 'leaflet2'
+    let stored
+    try {
+        stored = localStorage.getItem(key)
     } catch {
-        // A shared link also works when storage is blocked.
+        // Shared links also work when storage is blocked.
     }
-
-    const engine = tabs.find(tab => tab.id === (requested || savedEngine))?.id || 'leaflet2'
     const position = hash || stored?.split('|')[0] || ''
-    if (params.has('rotate')) {
-        rotate.checked = params.get('rotate') === '1'
+    if (filters.has('rotate') || params.has('rotate')) {
+        rotate.checked = (filters.get('rotate') ?? params.get('rotate')) === '1'
     }
-    showHash.checked = Boolean(hash) || (preference === null ? !savedEngine : preference !== 'false')
+    if (hash || includeFilters.checked) {
+        showHash.checked = true
+    }
 
     function select(engine) {
         stage.dataset.engine = engine
@@ -47,7 +58,8 @@ window.demoState = (() => {
 
     function updateFormat(center) {
         stage.classList.toggle('bounds', !center)
-        document.querySelector(center ? '[value=center]' : '[value=bounds]').checked = true
+        format.value = center ? 'center' : 'bounds'
+        includeFilters.disabled = !showHash.checked || !settings
         document.querySelector('#copy').hidden = !showHash.checked
         document.querySelector('label[for=hash]').textContent = showHash.checked ? 'URL hash' : 'localStorage · ' + key
         document.querySelector('#hint').textContent = !showHash.checked
@@ -57,12 +69,15 @@ window.demoState = (() => {
                 : 'Open the link on a different screen to fit the saved area.'
     }
 
-    const centerZoom = !position.includes('x')
+    // A saved view or a shared coordinate prefix determines its own format.
+    const centerZoom = position
+        ? !position.includes('x')
+        : (filters.get('format') || format.value) === 'center'
     select(engine)
     updateFormat(centerZoom)
     document.querySelector('main').classList.add('ready')
     return {
-        tabs, stage, showHash, rotate, prefix, key, engine, savedEngine,
-        hash, position, centerZoom, select, updateFormat
+        tabs, stage, settingsForm, settings, key, engine, savedEngine,
+        hash, hashSuffix, showHash, includeFilters, position, centerZoom, select, updateFormat
     }
 })()
