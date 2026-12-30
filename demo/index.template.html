@@ -23,6 +23,7 @@
     <meta name="description" content="Try map-track-pos with Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS. Share a map's center and zoom or fit the saved area on another screen." />
     <meta name="author" content="utilmind" />
     <link rel="canonical" href="https://map-track-pos.utilmind.com/" />
+    <meta property="og:site_name" content="map-track-pos" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="map-track-pos — Share and restore map views" />
     <meta property="og:description" content="Try Leaflet 2, Leaflet 1, MapLibre GL JS and Mapbox GL JS. Share a fixed zoom level or fit the same area on different screens with a single link." />
@@ -32,6 +33,18 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="map-track-pos showing Kyiv in Leaflet 2 with the center and zoom in the URL hash" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "map-track-pos",
+        "description": "Save, restore and share map views with Leaflet, MapLibre GL JS and Mapbox GL JS.",
+        "codeRepository": "https://github.com/utilmind/map-track-pos",
+        "programmingLanguage": "TypeScript",
+        "url": "https://map-track-pos.utilmind.com/",
+        "image": "https://map-track-pos.utilmind.com/preview.png"
+    }
+    </script>
     <link rel="stylesheet" id="demo-css" href="demo.css?v={{version}}&amp;h={{cssHash}}" />
     <script defer src="{{scriptPath}}"{{fallback}}></script>
     <script defer src="demo.js?v={{version}}&amp;h={{demoHash}}"></script>
@@ -109,7 +122,9 @@
                     <span id="filter-help">With <strong>Show #hash</strong> on, check this box to share the map engine,
                     rotation setting and view format along with the coordinates.</span>
                     <br />
-                    <small>FormSaver on npm:
+                    <small>
+                        <a href="https://form-saver.utilmind.com/" target="_blank" rel="noopener" class="outlink">Try FormSaver</a>
+                        · npm:
                         <a href="https://www.npmjs.com/package/form-saver-react" target="_blank" class="outlink fw-light">React</a> ·
                         <a href="https://www.npmjs.com/package/form-saver-jquery" target="_blank" class="outlink fw-light">jQuery</a> ·
                         <a href="https://www.npmjs.com/package/form-saver-vanilla" target="_blank" class="outlink fw-light">Vanilla&nbsp;JS</a>
