@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The demo now uses FormSaver Vanilla Full for local toolbar settings. Enable **Include filters to #hash** to share toolbar values alongside map coordinates.
+- The demo loads FormSaver Vanilla Full 0.2.0 from jsDelivr to remember toolbar settings locally. Enable **Include filters to #hash** to share toolbar values alongside map coordinates.
 
 ## 1.3.0 — 2026-12-26
 
