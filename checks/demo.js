@@ -1,8 +1,10 @@
 /* global maps */
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { launchBrowser } from './browser.js'
 
+const home = 'https://map-track-pos.utilmind.com/'
 const base = 'http://map.test/demo/'
 const pos = 'map-track-pos.demo.pos'
 
@@ -42,6 +44,13 @@ function stored(page) {
     return page.evaluate(key => localStorage.getItem(key)?.split('|')[0], pos)
 }
 
+test('published demo advertises only the canonical map URL in its sitemap', async () => {
+    const robots = await readFile('dist/demo/robots.txt', 'utf8')
+    const sitemap = await readFile('dist/demo/sitemap.xml', 'utf8')
+    assert.ok(robots.includes('Sitemap: ' + home + 'sitemap.xml'))
+    assert.deepEqual(Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), match => match[1]), [home])
+})
+
 test('demo viewport tracking', { timeout: 60000 }, async t => {
     const browser = await launchBrowser(t)
     if (!browser) {
@@ -66,7 +75,7 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         await page.goto(base + '#50.4501,30.5234,12z&engine=leaflet2&rotate=0&show-hash=1&format=center')
         await ready(page, 'leaflet2')
         assert.ok(await page.isChecked('#include-filters'))
-        const home = 'https://map-track-pos.utilmind.com/'
+
         assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), home)
         assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), home)
         assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute('content'), 'map-track-pos')

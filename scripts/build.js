@@ -122,7 +122,7 @@ function demoPage(hosted = false) {
 
 await writeFile('demo/index.html', demoPage())
 await mkdir('dist/demo', { recursive: true })
-for (const file of ['demo.css', 'demo.js', 'favicon.svg', 'preview.png']) {
+for (const file of ['demo.css', 'demo.js', 'favicon.svg', 'preview.png', 'robots.txt', 'sitemap.xml']) {
     await copyFile('demo/' + file, 'dist/demo/' + file)
 }
 await copyFile('dist/map-track-pos.js', 'dist/demo/map-track-pos.js')
