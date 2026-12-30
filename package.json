@@ -18,7 +18,14 @@
     "url-hash",
     "localstorage",
     "react",
-    "react-leaflet"
+    "react-leaflet",
+    "typescript",
+    "react-hooks",
+    "maplibre-gl-js",
+    "mapbox-gl-js",
+    "map-position",
+    "map-state",
+    "web-mapping"
   ],
   "homepage": "https://map-track-pos.utilmind.com/",
   "repository": {
