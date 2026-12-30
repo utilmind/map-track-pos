@@ -61,6 +61,22 @@ test('demo viewport tracking', { timeout: 60000 }, async t => {
         return page
     }
 
+    await t.test('shared map links keep the canonical demo URL and link back to FormSaver', async t => {
+        const page = await open(t)
+        await page.goto(base + '#50.4501,30.5234,12z&engine=leaflet2&rotate=0&show-hash=1&format=center')
+        await ready(page, 'leaflet2')
+        assert.ok(await page.isChecked('#include-filters'))
+        const home = 'https://map-track-pos.utilmind.com/'
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), home)
+        assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), home)
+        assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute('content'), 'map-track-pos')
+        const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+        assert.equal(data.url, home)
+        assert.equal(data.image, await page.locator('meta[property="og:image"]').getAttribute('content'))
+        const link = page.getByRole('link', { name: 'Try FormSaver' })
+        assert.equal(await link.getAttribute('href'), 'https://form-saver.utilmind.com/')
+    })
+
     await t.test('FormSaver restores the toolbar without overwriting the map URL or saving on pans', async t => {
         const page = await open(t)
         const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('map-track-pos.demo.settings')))
