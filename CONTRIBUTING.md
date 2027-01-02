@@ -84,6 +84,18 @@ For a quicker iteration, `npm run typecheck` checks types without writing files.
 
 `npm run size` rebuilds and reports the classic script size. Compare against the previous build and investigate unexpected growth. Review targets are 8 KiB minified, 3.5 KiB gzip and 3 KiB Brotli. Actual transfer sizes depend on server settings.
 
+## Release policy
+
+Choose the version based on the changes since the last npm release. If several rows apply, use the largest version bump.
+
+| Release | Example from `1.3.0` | When to use it |
+| --- | --- | --- |
+| Patch | `1.3.1` | Backward-compatible bug fixes, optimizations, TypeScript declaration fixes or corrections to documentation that could lead users to configure or use the package incorrectly. |
+| Minor | `1.4.0` | New features that preserve compatibility with existing applications. |
+| Major | `2.0.0` | Breaking changes to the public API, types or documented behavior. |
+
+Keep the current version when changes are limited to the demo, tests or editorial updates to the documentation. You can [deploy the demo](#deploy-the-demo) independently. Record noteworthy changes under `Unreleased` in the [changelog](./CHANGELOG.md) until the next npm release.
+
 ## Release a package
 
 1. Check the version in `package.json`, the lockfile and the source banner. Move the unreleased changes into a dated changelog entry. Remove preview instructions from the README, update CDN URLs and link to the release tag on GitHub for `CONTRIBUTING.md`, which is excluded from the package. Check that demo links point to deployed tabs.
